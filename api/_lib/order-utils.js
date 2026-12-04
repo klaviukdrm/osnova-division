@@ -47,6 +47,12 @@ function parseOrderPayload(body) {
     const total = Number(body?.total || 0);
     const itemTotal = Number(body?.itemTotal || 0);
     const shippingPrice = Number(body?.shippingPrice || 0);
+    const subtotalUah = Number(body?.subtotalUah || 0);
+    const originalTotal = Number(body?.originalTotal || 0);
+    const originalItemTotal = Number(body?.originalItemTotal || 0);
+    const discountUah = Number(body?.discountUah || 0);
+    const discountAmount = Number(body?.discountAmount || 0);
+    const discountPercent = Number(body?.discountPercent || 0);
 
     return {
         name: String(body?.name || '').trim(),
@@ -68,6 +74,13 @@ function parseOrderPayload(body) {
         itemTotal: Number.isFinite(itemTotal) ? itemTotal : 0,
         shippingPrice: Number.isFinite(shippingPrice) ? shippingPrice : 0,
         total: Number.isFinite(total) ? total : 0,
+        subtotalUah: Number.isFinite(subtotalUah) ? subtotalUah : 0,
+        originalTotal: Number.isFinite(originalTotal) ? originalTotal : 0,
+        originalItemTotal: Number.isFinite(originalItemTotal) ? originalItemTotal : 0,
+        discountUah: Number.isFinite(discountUah) ? discountUah : 0,
+        discountAmount: Number.isFinite(discountAmount) ? discountAmount : 0,
+        discountPercent: Number.isFinite(discountPercent) ? discountPercent : 0,
+        promoCode: String(body?.promoCode || '').trim().toUpperCase(),
         paymentMethod: String(body?.paymentMethod || '').trim(),
         orderType: String(body?.orderType || '').trim().toLowerCase()
     };
@@ -135,6 +148,37 @@ function formatKyivTime(timestampValue) {
     }).format(date);
 }
 
+function buildPromoLines(order, currency = 'UAH') {
+    if (!order?.promoCode) return [];
+    const percent = Number(order.discountPercent || 10);
+    const discountUah = Math.max(0, Math.round(Number(order.discountUah || 0)));
+
+    if (String(currency || '').toUpperCase() === 'EUR') {
+        const discountEur = Math.max(0, Math.round(Number(order.discountAmount || 0)));
+        const finalItemEur = Math.max(0, Math.round(Number(order.itemTotal || 0)));
+        const initialEur = Math.max(finalItemEur, Math.round(Number(order.originalItemTotal || 0)) || (finalItemEur + discountEur));
+        const initialUah = Math.max(discountUah, Math.round(Number(order.subtotalUah || 0)) || (initialEur * 50));
+        const finalUah = Math.max(0, initialUah - discountUah);
+
+        return [
+            `🎟️ Застосовано промокод: ${order.promoCode} (-${percent}%)`,
+            `🏷️ Початкова ціна товару: ${formatCurrency(initialEur, 'EUR')} (${formatCurrency(initialUah, 'UAH')})`,
+            `💸 Знижка за промокодом: -${formatCurrency(discountEur, 'EUR')} (екв. -${formatCurrency(discountUah, 'UAH')})`,
+            `✅ Підсумкова ціна товару: ${formatCurrency(finalItemEur, 'EUR')} (${formatCurrency(finalUah, 'UAH')})`
+        ];
+    }
+
+    const finalUah = Math.max(0, Math.round(Number(order.total || 0)));
+    const initialUah = Math.max(finalUah, Math.round(Number(order.originalTotal || order.subtotalUah || 0)) || (finalUah + discountUah));
+
+    return [
+        `🎟️ Застосовано промокод: ${order.promoCode} (-${percent}%)`,
+        `🏷️ Початкова ціна товару: ${formatCurrency(initialUah, 'UAH')}`,
+        `💸 Знижка за промокодом: -${formatCurrency(discountUah, 'UAH')}`,
+        `✅ Підсумкова ціна товару: ${formatCurrency(finalUah, 'UAH')}`
+    ];
+}
+
 function buildCreatedOrderMessage(order) {
     const itemsText = formatCreatedItems(order.items);
     const lines = [
@@ -146,6 +190,7 @@ function buildCreatedOrderMessage(order) {
         `📍 Місто + відділення: ${order.city || 'Не вказано'}`,
         '',
         `🛍️ Товари:\n${itemsText}`,
+        ...buildPromoLines(order, 'UAH'),
         `💳 Оплата: ${mapPaymentMethodLabel(order.paymentMethod)}`,
         '🟡 Статус: created',
         `💵 Сума: ${formatCurrency(order.total)}`
@@ -176,12 +221,13 @@ function buildWorldwideOrderMessage(order) {
         `📮 Поштовий індекс: ${order.postalCode || 'Не вказано'}`,
         `🏙 Населений пункт: ${order.city || 'Не вказано'}`,
         `📱 Телефон: ${order.phone || 'Не вказано'}`,
-        `📧 Gmail: ${order.email || 'Не вказано'}`,
+        `📧 E-mail: ${order.email || 'Не вказано'}`,
         `💬 Telegram: ${order.telegram || 'Не вказано'}`,
         `🏤 Відділення пошти: ${order.postOffice || 'Не вказано'}`,
         `🏠 Адреса проживання: ${order.residentialAddress || 'Не вказано'}`,
         '',
         `🛍️ Товари:\n${itemsText}`,
+        ...buildPromoLines(order, currency),
         `🛒 Ціна за товар: ${formatCurrency(order.itemTotal || (order.total - (order.shippingPrice || 0)), currency)}`,
         `🚚 Ціна за доставку: ${formatCurrency(order.shippingPrice || 0, currency)}`,
         `💰 Сума до сплати: ${formatCurrency(order.total, currency)}`,
@@ -205,6 +251,7 @@ function buildInvoiceOrderMessage(order) {
         `📍 Місто + відділення: ${order.city || 'Не вказано'}`,
         '',
         `🛍️ Товари:\n${itemsText}`,
+        ...buildPromoLines(order, 'UAH'),
         `💵 Сума: ${formatCurrency(order.total)}`,
         '🏦 Оплата по реквізитам'
     ];

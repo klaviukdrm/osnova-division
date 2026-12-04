@@ -3169,6 +3169,7 @@ body.tail-container textarea::placeholder {
 
 #modal-order-btn,
 #order-submit-btn,
+#invoice-ua-requisites-btn,
 #add-to-cart-btn,
 .product-card-v2__order-btn {
     border-color: #22c55e !important;
@@ -3180,6 +3181,7 @@ body.tail-container textarea::placeholder {
 
 #modal-order-btn:hover,
 #order-submit-btn:hover,
+#invoice-ua-requisites-btn:hover,
 #add-to-cart-btn:hover,
 .product-card-v2__order-btn:hover {
     border-color: #86efac !important;
@@ -3188,6 +3190,7 @@ body.tail-container textarea::placeholder {
 
 #modal-order-btn:active,
 #order-submit-btn:active,
+#invoice-ua-requisites-btn:active,
 #add-to-cart-btn:active,
 .product-card-v2__order-btn:active {
     border-color: #4ade80 !important;
@@ -4480,6 +4483,30 @@ body.tail-container .mobile-tools-tab {
         pointer-events: auto !important;
         display: block !important;
     }
+}
+
+body.tail-container #cart-promo-toggle {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    color: var(--fx-text-soft) !important;
+    transition: color 0.2s ease, text-shadow 0.2s ease;
+}
+
+body.tail-container #cart-promo-toggle:hover,
+body.tail-container #cart-promo-toggle.is-open {
+    color: #ffffff !important;
+    text-shadow: 0 0 12px rgba(255, 255, 255, 0.4);
+}
+
+body.tail-container #cart-promo-status.is-error {
+    color: #f87171 !important;
+}
+
+body.tail-container #cart-promo-status.is-success,
+body.tail-container #cart-promo-discount-line {
+    color: #34d399 !important;
 }
 
 

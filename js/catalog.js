@@ -1,5 +1,6 @@
 const Catalog = {
     CART_STORAGE_KEY: 'upf_cart_v1',
+    PROMO_STORAGE_KEY: 'upf_cart_promo_v1',
     ORDER_DRAFT_STORAGE_KEY: 'upf_order_draft_v1',
     FAVORITES_STORAGE_KEY: 'upf_favorites_v1',
     PRODUCT_ORDER_STORAGE_KEY: 'upf_order_from_product',
@@ -109,7 +110,9 @@ const Catalog = {
         modalImageLoadToken: 0,
         currentSizeChartType: 'default',
         activeOrderRegion: 'ua',
-        activeWwPayTab: 'euro'
+        activeWwPayTab: 'euro',
+        appliedPromo: null,
+        promoMenuOpen: false
     },
 
     convertUahToEur(uahValue) {
@@ -389,14 +392,25 @@ const Catalog = {
     },
 
     getWorldwideShippingBreakdown(country, continentId = '') {
-        const itemTotal = this.getCartTotalEur();
+        const originalItemTotal = this.getCartTotalEur();
+        const subtotalUah = this.getCartSubtotal();
+        const discountUah = this.getPromoDiscountUah(subtotalUah);
+        const discountEur = this.getPromoDiscountEur(subtotalUah, originalItemTotal);
+        const itemTotal = originalItemTotal > 0 ? Math.max(1, originalItemTotal - discountEur) : 0;
         const totalQty = this.getCartItemsCount();
         const shippingBase = this.getWorldwideShippingBase(country, continentId);
         const shippingStep = Math.floor(Math.max(0, totalQty - 1) / 3) * 5;
         const shippingTotal = totalQty > 0 ? (shippingBase + shippingStep) : 0;
         const totalAmount = itemTotal + shippingTotal;
+        const promo = this.getAppliedPromo();
         return {
+            originalItemTotal,
             itemTotal,
+            subtotalUah,
+            discountUah,
+            discountEur,
+            promoCode: promo?.code || '',
+            discountPercent: promo?.discountPercent || 0,
             shippingBase,
             shippingStep,
             shippingTotal,
@@ -1236,10 +1250,159 @@ const Catalog = {
         return this.state.cartItems.reduce((sum, entry) => sum + this.normalizeQuantity(entry.quantity), 0);
     },
 
-    getCartTotal() {
+    getAppliedPromo() {
+        const promo = this.state.appliedPromo;
+        if (!promo || !promo.code) return null;
+        const discountPercent = Number(promo.discountPercent || 10);
+        return {
+            code: String(promo.code).trim().toUpperCase(),
+            discountPercent: Number.isFinite(discountPercent) && discountPercent > 0 && discountPercent <= 100 ? discountPercent : 10
+        };
+    },
+
+    savePromoToStorage(promo) {
+        try {
+            if (!promo || !promo.code) {
+                window.localStorage.removeItem(this.PROMO_STORAGE_KEY);
+                return;
+            }
+            window.localStorage.setItem(this.PROMO_STORAGE_KEY, JSON.stringify({
+                code: String(promo.code).trim().toUpperCase(),
+                discountPercent: Number(promo.discountPercent || 10)
+            }));
+        } catch (_) {}
+    },
+
+    loadPromoFromStorage() {
+        try {
+            const raw = window.localStorage.getItem(this.PROMO_STORAGE_KEY);
+            if (!raw) {
+                this.state.appliedPromo = null;
+                return;
+            }
+            const parsed = JSON.parse(raw);
+            const code = String(parsed?.code || '').trim().toUpperCase();
+            const discountPercent = Number(parsed?.discountPercent || 10);
+            if (!code) {
+                this.state.appliedPromo = null;
+                return;
+            }
+            this.state.appliedPromo = {
+                code,
+                discountPercent: Number.isFinite(discountPercent) && discountPercent > 0 && discountPercent <= 100 ? discountPercent : 10
+            };
+        } catch (_) {
+            this.state.appliedPromo = null;
+        }
+    },
+
+    clearPromo(notify = false) {
+        this.state.appliedPromo = null;
+        this.savePromoToStorage(null);
+        this.renderCartModal();
+        if (notify) {
+            const isEn = (window.localStorage.getItem('upf_lang') || 'ua') === 'en';
+            window.UI?.showToast?.(isEn ? 'Promo code removed.' : 'Промокод прибрано.', { tone: 'info' });
+        }
+    },
+
+    async applyPromoCode(rawCode) {
+        const isEn = (window.localStorage.getItem('upf_lang') || 'ua') === 'en';
+        const code = String(rawCode || '').trim().toUpperCase();
+        const statusEl = document.getElementById('cart-promo-status');
+        const promoInput = document.getElementById('cart-promo-input');
+
+        const setStatus = (msg, isError = false) => {
+            if (!statusEl) return;
+            if (!msg) {
+                statusEl.textContent = '';
+                statusEl.classList.add('hidden');
+                statusEl.classList.remove('is-error', 'is-success');
+                return;
+            }
+            statusEl.textContent = msg;
+            statusEl.className = `text-xs ${isError ? 'is-error text-red-500' : 'is-success text-emerald-500 font-medium'}`;
+            statusEl.classList.remove('hidden');
+        };
+
+        if (!code) {
+            setStatus('');
+            return false;
+        }
+
+        if (this.getAppliedPromo()?.code === code) {
+            this.renderCartModal();
+            return true;
+        }
+
+        try {
+            const response = await fetch('/api/promo/validate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    code,
+                    subtotalUah: this.getCartSubtotal()
+                })
+            });
+
+            if (promoInput && String(promoInput.value || '').trim().toUpperCase() !== code) {
+                return false;
+            }
+
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok || !result?.valid) {
+                if (this.state.appliedPromo) {
+                    this.state.appliedPromo = null;
+                    this.savePromoToStorage(null);
+                    this.renderCartModal();
+                }
+                setStatus(isEn ? 'Invalid promo code' : 'Невірний промокод', true);
+                return false;
+            }
+
+            this.state.appliedPromo = {
+                code: String(result.code || code).trim().toUpperCase(),
+                discountPercent: Number(result.discountPercent || 10)
+            };
+            this.savePromoToStorage(this.state.appliedPromo);
+            this.renderCartModal();
+            window.UI?.showToast?.(isEn ? 'Promo code applied!' : 'Промокод застосовано!', { tone: 'success' });
+            return true;
+        } catch (error) {
+            console.warn('Promo validation failed.', error);
+            if (promoInput && String(promoInput.value || '').trim().toUpperCase() !== code) {
+                return false;
+            }
+            setStatus(isEn ? 'Failed to verify promo code.' : 'Не вдалося перевірити промокод.', true);
+            return false;
+        }
+    },
+
+    getCartSubtotal() {
         return this.state.cartItems.reduce((sum, entry) => {
             return sum + this.getProductPrice(entry.item) * this.normalizeQuantity(entry.quantity);
         }, 0);
+    },
+
+    getPromoDiscountUah(subtotalUah = this.getCartSubtotal()) {
+        const promo = this.getAppliedPromo();
+        const subtotal = Math.round(Number(subtotalUah || 0));
+        if (!promo || !Number.isFinite(subtotal) || subtotal <= 0) return 0;
+        const rawDiscount = Math.round(subtotal * (promo.discountPercent / 100));
+        return Math.min(Math.max(0, rawDiscount), Math.max(0, subtotal - 1));
+    },
+
+    getPromoDiscountEur(subtotalUah = this.getCartSubtotal(), baseItemTotalEur = this.getCartTotalEur()) {
+        const discountUah = this.getPromoDiscountUah(subtotalUah);
+        const baseEur = Math.round(Number(baseItemTotalEur || 0));
+        if (discountUah <= 0 || baseEur <= 0) return 0;
+        return Math.min(Math.max(1, Math.round(discountUah / 50)), Math.max(0, baseEur - 1));
+    },
+
+    getCartTotal() {
+        const subtotal = Math.round(this.getCartSubtotal());
+        if (!Number.isFinite(subtotal) || subtotal <= 0) return 0;
+        return Math.max(1, subtotal - this.getPromoDiscountUah(subtotal));
     },
 
     updateCartBadge() {
@@ -1263,6 +1426,7 @@ const Catalog = {
     },
 
     loadCartFromStorage() {
+        this.loadPromoFromStorage();
         try {
             const raw = window.localStorage.getItem(this.CART_STORAGE_KEY);
             if (!raw) {
@@ -1340,6 +1504,8 @@ const Catalog = {
 
     clearCart(notify = true) {
         this.state.cartItems = [];
+        this.state.appliedPromo = null;
+        this.savePromoToStorage(null);
         this.saveCartToStorage();
         this.renderCartModal();
         this.updateCartBadge();
@@ -1468,15 +1634,35 @@ const Catalog = {
         const list = document.getElementById('cart-items-list');
         const emptyState = document.getElementById('cart-empty-state');
         const total = document.getElementById('cart-total-price');
+        const subtotalLine = document.getElementById('cart-subtotal-line');
+        const discountLine = document.getElementById('cart-promo-discount-line');
+        const promoSection = document.getElementById('cart-promo-section');
+        const promoToggle = document.getElementById('cart-promo-toggle');
+        const promoBody = document.getElementById('cart-promo-body');
+        const promoInput = document.getElementById('cart-promo-input');
+        const promoRemoveBtn = document.getElementById('cart-promo-remove-btn');
+        const promoStatus = document.getElementById('cart-promo-status');
         const checkoutButton = document.getElementById('cart-checkout-btn');
         const clearButton = document.getElementById('cart-clear-btn');
 
         if (!list || !emptyState || !total || !checkoutButton || !clearButton) return;
 
+        const isEn = (window.localStorage.getItem('upf_lang') || 'ua') === 'en';
+
         if (!this.state.cartItems.length) {
             list.innerHTML = '';
             emptyState.classList.remove('hidden');
             total.textContent = this.formatPrice(0);
+            this.state.promoMenuOpen = false;
+            if (promoSection) promoSection.classList.add('hidden');
+            if (promoBody) promoBody.classList.add('hidden');
+            if (promoToggle) {
+                promoToggle.classList.remove('is-open');
+                promoToggle.setAttribute('aria-expanded', 'false');
+            }
+            if (subtotalLine) subtotalLine.classList.add('hidden');
+            if (discountLine) discountLine.classList.add('hidden');
+            if (promoStatus) promoStatus.classList.add('hidden');
             checkoutButton.disabled = true;
             checkoutButton.classList.add('opacity-60', 'pointer-events-none');
             clearButton.disabled = true;
@@ -1485,11 +1671,55 @@ const Catalog = {
         }
 
         emptyState.classList.add('hidden');
+        if (promoSection) promoSection.classList.remove('hidden');
+        if (promoBody) promoBody.classList.toggle('hidden', !this.state.promoMenuOpen);
+        if (promoToggle) {
+            promoToggle.classList.toggle('is-open', Boolean(this.state.promoMenuOpen));
+            promoToggle.setAttribute('aria-expanded', this.state.promoMenuOpen ? 'true' : 'false');
+        }
         checkoutButton.disabled = false;
         checkoutButton.classList.remove('opacity-60', 'pointer-events-none');
         clearButton.disabled = false;
         clearButton.classList.remove('opacity-60', 'pointer-events-none');
-        total.textContent = this.formatPrice(this.getCartTotal());
+
+        const subtotalUah = this.getCartSubtotal();
+        const promo = this.getAppliedPromo();
+        const discountUah = this.getPromoDiscountUah(subtotalUah);
+        const finalTotalUah = this.getCartTotal();
+        total.textContent = this.formatPrice(finalTotalUah);
+
+        if (promo && discountUah > 0) {
+            if (subtotalLine) {
+                subtotalLine.textContent = this.formatPrice(subtotalUah);
+                subtotalLine.classList.remove('hidden');
+            }
+            if (discountLine) {
+                discountLine.textContent = isEn
+                    ? `Promo ${promo.code} (-${promo.discountPercent}%): -${discountUah}₴`
+                    : `Промокод ${promo.code} (-${promo.discountPercent}%): -${discountUah} грн`;
+                discountLine.classList.remove('hidden');
+            }
+            if (promoInput && document.activeElement !== promoInput) {
+                promoInput.value = promo.code;
+            }
+            if (promoRemoveBtn) promoRemoveBtn.classList.remove('hidden');
+            if (promoStatus) {
+                promoStatus.textContent = isEn
+                    ? `Active: ${promo.code} (-${promo.discountPercent}% UAH equivalent: -${discountUah}₴)`
+                    : `Застосовано: ${promo.code} (-${promo.discountPercent}%: -${discountUah} грн)`;
+                promoStatus.className = 'text-xs font-medium is-success text-emerald-500';
+                promoStatus.classList.remove('hidden');
+            }
+        } else {
+            if (subtotalLine) subtotalLine.classList.add('hidden');
+            if (discountLine) discountLine.classList.add('hidden');
+            if (promoRemoveBtn) promoRemoveBtn.classList.add('hidden');
+            if (promoStatus && promoStatus.classList.contains('is-success')) {
+                promoStatus.textContent = '';
+                promoStatus.classList.add('hidden');
+                promoStatus.classList.remove('is-success');
+            }
+        }
 
         list.innerHTML = this.state.cartItems.map((entry) => {
             const item = entry.item || {};
@@ -2353,6 +2583,7 @@ const Catalog = {
     },
 
     openCartModal() {
+        this.state.promoMenuOpen = false;
         this.loadCartFromStorage();
         this.loadFavoritesFromStorage();
         this.renderCartModal();
@@ -2547,9 +2778,68 @@ const Catalog = {
         const clearButton = document.getElementById('cart-clear-btn');
         const checkoutButton = document.getElementById('cart-checkout-btn');
         const itemsList = document.getElementById('cart-items-list');
+        const promoToggle = document.getElementById('cart-promo-toggle');
+        const promoInput = document.getElementById('cart-promo-input');
+        const promoRemoveBtn = document.getElementById('cart-promo-remove-btn');
+        const promoStatus = document.getElementById('cart-promo-status');
 
         if (closeButton) closeButton.addEventListener('click', () => this.closeCartModal());
         if (backdrop) backdrop.addEventListener('click', () => this.closeCartModal());
+
+        if (promoToggle) {
+            promoToggle.addEventListener('click', () => {
+                this.state.promoMenuOpen = !this.state.promoMenuOpen;
+                this.renderCartModal();
+                if (this.state.promoMenuOpen && promoInput) {
+                    window.requestAnimationFrame(() => promoInput.focus());
+                }
+            });
+        }
+
+        if (promoInput) {
+            promoInput.addEventListener('input', () => {
+                window.clearTimeout(this._promoDebounceTimer);
+                const code = String(promoInput.value || '').trim().toUpperCase();
+                if (!code) {
+                    if (promoStatus) {
+                        promoStatus.textContent = '';
+                        promoStatus.classList.add('hidden');
+                        promoStatus.classList.remove('is-error', 'is-success');
+                    }
+                    if (this.state.appliedPromo) {
+                        this.clearPromo(false);
+                    }
+                    return;
+                }
+                if (this.getAppliedPromo()?.code === code) {
+                    return;
+                }
+                this._promoDebounceTimer = window.setTimeout(() => {
+                    this.applyPromoCode(code);
+                }, 400);
+            });
+
+            promoInput.addEventListener('keydown', (event) => {
+                if (event.key === 'Enter') {
+                    event.preventDefault();
+                    window.clearTimeout(this._promoDebounceTimer);
+                    this.applyPromoCode(promoInput.value);
+                }
+            });
+        }
+
+        if (promoRemoveBtn) {
+            promoRemoveBtn.addEventListener('click', () => {
+                window.clearTimeout(this._promoDebounceTimer);
+                if (promoInput) promoInput.value = '';
+                if (promoStatus) {
+                    promoStatus.textContent = '';
+                    promoStatus.classList.add('hidden');
+                    promoStatus.classList.remove('is-error', 'is-success');
+                }
+                this.clearPromo(true);
+            });
+        }
 
         if (clearButton) {
             clearButton.addEventListener('click', () => {
@@ -2639,9 +2929,11 @@ const Catalog = {
         const invoiceReceiptInput = document.getElementById('invoice-receipt-input');
         const invoiceReceiptName = document.getElementById('invoice-receipt-name');
         const invoiceTotalAmount = document.getElementById('invoice-total-amount');
+        const invoiceUaPromoLine = document.getElementById('invoice-ua-promo-line');
         const invoiceUaBlock = document.getElementById('invoice-ua-block');
         const invoiceWwBlock = document.getElementById('invoice-ww-block');
         const invoiceWwItemTotal = document.getElementById('invoice-ww-item-total');
+        const invoiceWwPromoLine = document.getElementById('invoice-ww-promo-line');
         const invoiceWwShippingTotal = document.getElementById('invoice-ww-shipping-total');
         const invoiceWwTotalAmount = document.getElementById('invoice-ww-total-amount');
         const orderPhoneInput = document.getElementById('order-phone');
@@ -2714,6 +3006,7 @@ const Catalog = {
         const uaPayPanels = invoiceModal ? Array.from(invoiceModal.querySelectorAll('[data-ua-pay-panel]')) : [];
         const invoiceReceiptSection = document.getElementById('invoice-receipt-section');
         const invoiceFastItemsCount = document.getElementById('invoice-fast-items-count');
+        const invoiceFastPromoLine = document.getElementById('invoice-fast-promo-line');
         const invoiceFastTotalAmount = document.getElementById('invoice-fast-total-amount');
 
         const switchUaPayTab = (tabKey) => {
@@ -2840,9 +3133,9 @@ const Catalog = {
                 worldwideEmailInput.setCustomValidity('');
                 return;
             }
-            const isValidGmail = /^[^\s@]+@gmail\.com$/i.test(value);
-            if (!isValidGmail) {
-                worldwideEmailInput.setCustomValidity(isEn ? 'Email must end with @gmail.com!' : 'Пошта повинна закінчуватися на @gmail.com!');
+            const isValidEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/i.test(value);
+            if (!isValidEmail) {
+                worldwideEmailInput.setCustomValidity(isEn ? 'Enter a valid e-mail address!' : 'Введіть коректний e-mail!');
                 return;
             }
             worldwideEmailInput.setCustomValidity('');
@@ -3147,6 +3440,16 @@ const Catalog = {
                             ? `🛒 Product Price: ${breakdown.itemTotal}€`
                             : `🛒 Ціна за товар: ${breakdown.itemTotal}€`;
                     }
+                    if (invoiceWwPromoLine) {
+                        if (breakdown.promoCode && breakdown.discountUah > 0) {
+                            invoiceWwPromoLine.textContent = isEn
+                                ? `🎟️ Promo ${breakdown.promoCode} (-${breakdown.discountPercent}%): -${breakdown.discountUah}₴ eq. (-${breakdown.discountEur}€)`
+                                : `🎟️ Промокод ${breakdown.promoCode} (-${breakdown.discountPercent}%): екв. -${breakdown.discountUah}₴ (-${breakdown.discountEur}€)`;
+                            invoiceWwPromoLine.classList.remove('hidden');
+                        } else {
+                            invoiceWwPromoLine.classList.add('hidden');
+                        }
+                    }
                     if (invoiceWwShippingTotal) {
                         invoiceWwShippingTotal.textContent = isEn
                             ? `🚚 Shipping Price: ${breakdown.shippingTotal}€`
@@ -3159,8 +3462,24 @@ const Catalog = {
                     }
                     switchWwPayTab(this.state.activeWwPayTab || 'euro');
                 } else {
+                    const promo = this.getAppliedPromo();
+                    const subtotalUah = Math.round(Number(this.getCartSubtotal() || 0));
+                    const discountUah = this.getPromoDiscountUah(subtotalUah);
                     const totalUah = Math.round(Number(this.getCartTotal() || 0));
                     const itemsCount = this.getCartItemsCount();
+                    const promoText = promo && discountUah > 0
+                        ? (isEn
+                            ? `🎟️ Promo ${promo.code} (-${promo.discountPercent}%): -${discountUah}₴`
+                            : `🎟️ Промокод ${promo.code} (-${promo.discountPercent}%): -${discountUah}₴`)
+                        : '';
+                    if (invoiceUaPromoLine) {
+                        invoiceUaPromoLine.textContent = promoText;
+                        invoiceUaPromoLine.classList.toggle('hidden', !promoText);
+                    }
+                    if (invoiceFastPromoLine) {
+                        invoiceFastPromoLine.textContent = promoText;
+                        invoiceFastPromoLine.classList.toggle('hidden', !promoText);
+                    }
                     if (invoiceTotalAmount) {
                         invoiceTotalAmount.textContent = isEn
                             ? `💰 Total to pay: ${totalUah}₴`
@@ -3209,6 +3528,10 @@ const Catalog = {
                     return null;
                 }
 
+                const promo = this.getAppliedPromo();
+                const subtotalUah = this.getCartSubtotal();
+                const discountUah = this.getPromoDiscountUah(subtotalUah);
+
                 return {
                     name,
                     city,
@@ -3219,6 +3542,11 @@ const Catalog = {
                     currency: 'UAH',
                     orderType: 'ukraine',
                     paymentMethod: 'invoice',
+                    promoCode: promo?.code || '',
+                    discountPercent: promo?.discountPercent || 0,
+                    subtotalUah,
+                    originalTotal: subtotalUah,
+                    discountUah,
                     items: cartItems.map((entry) => ({
                         title: entry.item?.title || '',
                         category: this.getDisplayCategory(entry.item),
@@ -3270,6 +3598,12 @@ const Catalog = {
                     postOffice,
                     residentialAddress,
                     currency: 'EUR',
+                    promoCode: breakdown.promoCode || '',
+                    discountPercent: breakdown.discountPercent || 0,
+                    subtotalUah: breakdown.subtotalUah,
+                    discountUah: breakdown.discountUah,
+                    discountAmount: breakdown.discountEur,
+                    originalItemTotal: breakdown.originalItemTotal,
                     itemTotal: breakdown.itemTotal,
                     shippingPrice: breakdown.shippingTotal,
                     total: breakdown.totalAmount,

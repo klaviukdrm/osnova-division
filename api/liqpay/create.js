@@ -1,5 +1,6 @@
 const { sendTelegramMessage, sendTelegramMediaGroup } = require('../_lib/telegram');
 const { buildSignature } = require('../_lib/liqpay');
+const { applyPromoToOrderPayload } = require('../_lib/promo-utils');
 const {
     generateOrderId,
     parseOrderPayload,
@@ -182,18 +183,25 @@ module.exports = async (req, res) => {
     }
 
     const body = parseRequestBody(req);
-    const order = parseOrderPayload(body);
-    const paymentMethod = String(order.paymentMethod || 'wallet').trim() || 'wallet';
+    const parsedOrder = parseOrderPayload(body);
+    const paymentMethod = String(parsedOrder.paymentMethod || 'wallet').trim() || 'wallet';
 
-    if (!Number.isFinite(order.total) || order.total <= 0) {
+    if (!Number.isFinite(parsedOrder.total) || parsedOrder.total <= 0) {
         res.status(400).json({ error: 'Order total must be greater than zero.' });
         return;
     }
 
-    if (!order.items.length) {
+    if (!parsedOrder.items.length) {
         res.status(400).json({ error: 'Cart is empty.' });
         return;
     }
+
+    const promoResult = await applyPromoToOrderPayload(parsedOrder);
+    if (!promoResult.ok) {
+        res.status(promoResult.status || 400).json({ error: promoResult.error });
+        return;
+    }
+    const order = promoResult.order;
 
     const orderId = generateOrderId();
 

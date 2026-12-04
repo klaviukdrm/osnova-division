@@ -1335,7 +1335,7 @@ const Translator = {
         'Населений пункт': 'Locality',
         'Мобільний номер місцевого оператора': 'Local Mobile Number',
         'ПІБ латиницею': 'Full Name (Latin)',
-        'Email на Gmail': 'Gmail Address',
+        'E-mail': 'E-mail',
         'Ваш @Telegram юзер': 'Your @Telegram username',
         'Адреса і номер відділення пошти': 'Post Office Address and Branch Number',
         'Адреса фактичного проживання': 'Residential Address',
@@ -1361,10 +1361,20 @@ const Translator = {
         'Зараховуються на доларову картку': 'Credited to the USD card',
         'Оплатити через PayPal': 'Pay with PayPal',
         'Натисніть кнопку «Оплатити через PayPal» для швидкого переходу до оплати': 'Click the "Pay with PayPal" button to proceed to payment',
-        'Після оплати зробіть скріншот квитанції та прикріпіть його нижче': 'After payment, take a screenshot of the receipt and attach it below'
+        'Після оплати зробіть скріншот квитанції та прикріпіть його нижче': 'After payment, take a screenshot of the receipt and attach it below',
+        'Промокод': 'Promo code',
+        'Є промокод?': 'Have a promo code?',
+        'Застосувати': 'Apply',
+        'Перевірка...': 'Checking...',
+        'Введіть промокод.': 'Enter a promo code.',
+        'Промокод застосовано!': 'Promo code applied!',
+        'Промокод прибрано.': 'Promo code removed.',
+        'Невірний промокод': 'Invalid promo code',
+        'Промокод недійсний або термін дії вийшов.': 'Invalid or expired promo code.'
     },
     placeholders: {
         'Пошук товару за назвою': 'Search product by name',
+        'Введіть промокод': 'Enter promo code',
         'Вкажіть ПІБ': 'Enter Full Name',
         'Вкажіть ім\'я': 'Enter name',
         'Наприклад: Хмельницький': 'e.g. Kyiv',
@@ -1375,7 +1385,7 @@ const Translator = {
         'Поштовий індекс': 'Postal Code',
         'Населений пункт': 'Locality',
         'Full Name (Latin)': 'Full Name (Latin)',
-        'example@gmail.com': 'example@gmail.com',
+        'example@email.com': 'example@email.com',
         '@nickname': '@nickname',
         'Адреса і номер відділення пошти': 'Post Office Address and Branch Number',
         'Адреса фактичного проживання': 'Residential Address',
@@ -1415,7 +1425,7 @@ const Translator = {
             }
             if (/(\d[\d\s\u00A0]*)\s*₴/g.test(text)) {
                 const parentEl = node.parentElement;
-                if (!parentEl || parentEl.id !== 'invoice-total-amount') {
+                if (!parentEl || (parentEl.id !== 'invoice-total-amount' && parentEl.id !== 'invoice-fast-total-amount' && parentEl.id !== 'invoice-ua-promo-line' && parentEl.id !== 'invoice-fast-promo-line')) {
                     text = text.replace(/(\d[\d\s\u00A0]*)\s*₴/g, (match, p1) => Translator.formatPrice(parseInt(p1.replace(/[^\d]/g, ''), 10)));
                     changed = true;
                 }

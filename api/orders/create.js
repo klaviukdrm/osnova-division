@@ -1,4 +1,5 @@
 const { sendTelegramMessage, sendTelegramMediaGroup, sendTelegramPhoto, sendTelegramDocument } = require('../_lib/telegram');
+const { applyPromoToOrderPayload } = require('../_lib/promo-utils');
 const {
     generateOrderId,
     parseOrderPayload,
@@ -158,32 +159,39 @@ module.exports = async (req, res) => {
     }
 
     const body = parseRequestBody(req);
-    const order = parseOrderPayload(body);
+    const parsedOrder = parseOrderPayload(body);
     const protocol = req.headers['x-forwarded-proto'] || 'https';
     const host = req.headers['x-forwarded-host'] || req.headers.host || '';
     const siteOrigin = host ? `${protocol}://${host}` : '';
 
-    if (!Number.isFinite(order.total) || order.total <= 0) {
+    if (!Number.isFinite(parsedOrder.total) || parsedOrder.total <= 0) {
         res.status(400).json({ error: 'Order total must be greater than zero.' });
         return;
     }
 
-    if (!order.items.length) {
+    if (!parsedOrder.items.length) {
         res.status(400).json({ error: 'Cart is empty.' });
         return;
     }
 
-    if (!order.receiptImage) {
+    if (!parsedOrder.receiptImage) {
         res.status(400).json({ error: 'Будь ласка, оновіть сторінку (Ctrl+F5) та прикріпіть скріншот оплати / Please refresh the page and attach the payment screenshot.' });
         return;
     }
 
-    if (order.orderType === 'worldwide') {
-        if (!order.country || !order.stateRegion || !order.postalCode || !order.city || !order.phone || !order.name || !order.email || !order.telegram || !order.postOffice || !order.residentialAddress) {
+    if (parsedOrder.orderType === 'worldwide') {
+        if (!parsedOrder.country || !parsedOrder.stateRegion || !parsedOrder.postalCode || !parsedOrder.city || !parsedOrder.phone || !parsedOrder.name || !parsedOrder.email || !parsedOrder.telegram || !parsedOrder.postOffice || !parsedOrder.residentialAddress) {
             res.status(400).json({ error: 'Будь ласка, оновіть сторінку та заповніть усі обов\'язкові поля доставки WORLDWIDE / Please refresh the page and fill in all required WORLDWIDE shipping fields.' });
             return;
         }
     }
+
+    const promoResult = await applyPromoToOrderPayload(parsedOrder);
+    if (!promoResult.ok) {
+        res.status(promoResult.status || 400).json({ error: promoResult.error });
+        return;
+    }
+    const order = promoResult.order;
 
     const orderId = generateOrderId();
     const text = order.orderType === 'worldwide'

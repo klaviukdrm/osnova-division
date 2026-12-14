@@ -1696,8 +1696,8 @@ body.editor-sheet-open {
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
-    max-width: 92%;
-    max-height: 88%;
+    max-width: 96%;
+    max-height: 96%;
     object-fit: contain;
     border-radius: 8px;
     cursor: grab;
@@ -4507,6 +4507,87 @@ body.tail-container #cart-promo-status.is-error {
 body.tail-container #cart-promo-status.is-success,
 body.tail-container #cart-promo-discount-line {
     color: #34d399 !important;
+}
+
+body.tail-container .editor-zone-bar {
+    border: 1px solid var(--fx-border);
+    background: linear-gradient(180deg, rgba(13, 27, 48, 0.92) 0%, rgba(8, 17, 32, 0.96) 100%);
+    border-radius: 16px;
+    padding: 12px 14px;
+    display: grid;
+    gap: 10px;
+}
+
+body.tail-container .editor-zone-bar__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+body.tail-container .editor-zone-bar__title {
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--fx-text) !important;
+}
+
+body.tail-container .editor-zone-bar__counter {
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: #7dd3fc !important;
+}
+
+body.tail-container .editor-zone-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+
+body.tail-container .editor-zone-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    border-radius: 10px !important;
+    border: 1px solid #29466f !important;
+    background: linear-gradient(180deg, #10203a 0%, #091529 100%) !important;
+    color: var(--fx-text-soft) !important;
+    font-size: 0.78rem;
+    font-weight: 700;
+    line-height: 1.2;
+    transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease, transform 0.15s ease;
+    box-shadow: none !important;
+}
+
+body.tail-container .editor-zone-btn:hover {
+    border-color: #60a5fa !important;
+    color: #ffffff !important;
+}
+
+body.tail-container .editor-zone-btn.is-active {
+    border-color: #3b82f6 !important;
+    background: linear-gradient(180deg, #1d4ed8 0%, #1e40af 100%) !important;
+    color: #ffffff !important;
+}
+
+body.tail-container .editor-zone-btn__price {
+    font-size: 0.7rem;
+    opacity: 0.88;
+}
+
+body.tail-container .editor-zone-btn__dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: #22d3ee;
+    box-shadow: 0 0 8px rgba(34, 211, 238, 0.75);
+    flex-shrink: 0;
+}
+
+body.tail-container #price-breakdown {
+    color: #94a3b8 !important;
 }
 
 

@@ -1491,9 +1491,11 @@ const Editor = {
         const swatchColor = this.extractPrimarySwatchColor(visual?.swatch);
         const useLightText = swatchColor ? this.isDarkColor(swatchColor) : false;
 
+        this.elements.printArea?.setAttribute('data-garment-tone', useLightText ? 'dark' : 'light');
+
         const titleColor = useLightText ? '#f8fafc' : '#0f172a';
-        const subtitleColor = useLightText ? '#dbeafe' : '#334155';
-        const textShadow = useLightText ? '0 1px 2px rgba(15, 23, 42, 0.45)' : 'none';
+        const subtitleColor = useLightText ? '#cbd5e1' : '#475569';
+        const textShadow = useLightText ? '0 1px 2px rgba(2, 6, 23, 0.45)' : 'none';
 
         titleEl.style.setProperty('color', titleColor, 'important');
         subtitleEl.style.setProperty('color', subtitleColor, 'important');
@@ -1506,9 +1508,12 @@ const Editor = {
         const subtitleEl = this.elements.uploadLabelSubtitle;
         if (!titleEl || !subtitleEl) return;
 
+        const box = this.getEffectiveFormatBox(this.getSelectedProduct(), this.getActiveZoneKey(), format);
         const label = String(format?.label || '').trim().toUpperCase();
-        const iconOnlyMode = this.isMobileViewport() && (label === 'A4' || label === 'A5');
+        const isTinyZone = Number(box?.width || 100) <= 16 || Number(box?.height || 100) <= 16;
+        const iconOnlyMode = isTinyZone || (this.isMobileViewport() && (label === 'A4' || label === 'A5' || label === 'A6' || label === 'A7'));
 
+        this.elements.printArea?.classList?.toggle('is-tiny-zone', isTinyZone);
         titleEl.classList.toggle('hidden', iconOnlyMode);
         subtitleEl.classList.toggle('hidden', iconOnlyMode);
     },
@@ -2206,6 +2211,7 @@ const Editor = {
         this.elements.printArea.style.setProperty('--print-w', `${box.width}%`);
         this.elements.printArea.style.setProperty('--print-h', `${box.height}%`);
         this.elements.printArea.style.setProperty('--print-radius', `${box.radius}px`);
+        this.elements.printArea.classList.toggle('is-compact-zone', Number(box.width) <= 27 || Number(box.height) <= 24);
 
         this.elements.printAreaBadge.innerHTML = `<span>${format.label}</span> • ${format.widthMm} x ${format.heightMm} мм`;
         this.elements.printDimensions.textContent = `${format.widthMm} x ${format.heightMm} мм`;

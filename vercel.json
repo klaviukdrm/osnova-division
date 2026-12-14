@@ -2,6 +2,11 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "buildCommand": null,
+  "functions": {
+    "api/orders/create.js": { "maxDuration": 60 },
+    "api/orders/upload-asset.js": { "maxDuration": 60 },
+    "api/liqpay/create.js": { "maxDuration": 60 }
+  },
   "rewrites": [
     { "source": "/", "destination": "/api/home-page" },
     { "source": "/index.html", "destination": "/api/home-page" },

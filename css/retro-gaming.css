@@ -1,0 +1,468 @@
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700;800&family=Press+Start+2P&display=swap');
+
+/* === RETRO GAMING / 16-BIT ARCADE THEME === */
+:root {
+    --rg-font-pixel: 'Press Start 2P', 'JetBrains Mono', ui-monospace, monospace;
+    --rg-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    --rg-bg-0: #070611;
+    --rg-bg-1: #0c0a1d;
+    --rg-bg-2: #110f29;
+    --rg-surface: #171436;
+    --rg-surface-2: #1f1b47;
+    --rg-border: #3b3575;
+    --rg-border-hi: #38bdf8;
+    --rg-cyan: #22d3ee;
+    --rg-gold: #facc15;
+    --rg-green: #22c55e;
+    --rg-magenta: #c084fc;
+    --rg-text: #eef2ff;
+    --rg-text-soft: #a5b4fc;
+    --rg-shadow: #04030b;
+}
+
+body.tail-container {
+    font-family: var(--rg-font-mono) !important;
+    background-color: var(--rg-bg-1) !important;
+    color: var(--rg-text) !important;
+    letter-spacing: -0.01em;
+}
+
+/* Subtle CRT scanline texture without dimming product photos */
+body.tail-container::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 9998;
+    opacity: 0.16;
+    background: repeating-linear-gradient(
+        to bottom,
+        transparent 0 2px,
+        rgba(2, 1, 10, 0.34) 2px 4px
+    );
+}
+
+/* Preserve user's custom print text font in constructor canvas */
+#preview-text {
+    font-family: inherit;
+    letter-spacing: 0.03em;
+}
+
+/* Typography accents */
+body.tail-container h1,
+body.tail-container h2,
+body.tail-container h3,
+body.tail-container .section-title {
+    font-family: var(--rg-font-mono) !important;
+    font-weight: 800 !important;
+    color: #ffffff !important;
+    text-shadow: 3px 3px 0 var(--rg-shadow), 0 0 18px rgba(56, 189, 248, 0.22);
+}
+
+body.tail-container h1.section-title {
+    letter-spacing: -0.02em;
+}
+
+body.tail-container p,
+body.tail-container span,
+body.tail-container label,
+body.tail-container li {
+    color: var(--rg-text);
+}
+
+body.tail-container .text-slate-600,
+body.tail-container .text-slate-500,
+body.tail-container .text-slate-400,
+body.tail-container .product-card-v2__meta-label,
+body.tail-container .product-option__meta {
+    color: var(--rg-text-soft) !important;
+}
+
+/* Arcade Pixel Badges & Counters */
+body.tail-container .hero-availability-pill,
+body.tail-container .catalog-section-pill,
+body.tail-container #selected-product-chip,
+body.tail-container #editor-zone-counter,
+body.tail-container #nav-cart-count,
+body.tail-container [data-cart-count] {
+    font-family: var(--rg-font-pixel) !important;
+    font-size: 0.62rem !important;
+    line-height: 1.5 !important;
+    letter-spacing: 0.04em !important;
+}
+
+body.tail-container .hero-availability-pill,
+body.tail-container .catalog-section-pill {
+    border-radius: 4px !important;
+    border: 2px solid var(--rg-border-hi) !important;
+    background: linear-gradient(180deg, #1b1740 0%, #100d28 100%) !important;
+    color: var(--rg-cyan) !important;
+    box-shadow: 3px 3px 0 var(--rg-shadow) !important;
+    padding: 8px 14px !important;
+}
+
+/* Coin Gold for Prices */
+body.tail-container #price-value,
+body.tail-container .product-card-v2__price,
+body.tail-container #cart-total-price,
+body.tail-container #order-total-price,
+body.tail-container #invoice-total-amount,
+body.tail-container #invoice-ww-total-amount {
+    font-family: var(--rg-font-pixel) !important;
+    color: var(--rg-gold) !important;
+    text-shadow: 2px 2px 0 var(--rg-shadow) !important;
+    letter-spacing: 0.02em;
+}
+
+body.tail-container #price-value {
+    font-size: 1.25rem !important;
+    line-height: 1.4 !important;
+}
+
+body.tail-container .product-card-v2__price {
+    font-size: 0.92rem !important;
+}
+
+/* Navbar */
+body.tail-container nav {
+    background: linear-gradient(180deg, #161336 0%, #0d0b22 100%) !important;
+    border-bottom: 2px solid var(--rg-border) !important;
+    box-shadow: 0 6px 0 var(--rg-shadow), 0 12px 28px rgba(0, 0, 0, 0.55) !important;
+}
+
+body.tail-container nav::after {
+    background: linear-gradient(90deg, transparent 0%, var(--rg-cyan) 35%, var(--rg-magenta) 65%, transparent 100%) !important;
+    opacity: 0.75;
+}
+
+body.tail-container nav a span.text-blue-700 {
+    color: var(--rg-cyan) !important;
+    text-shadow: 2px 2px 0 var(--rg-shadow), 0 0 12px rgba(34, 211, 238, 0.35);
+}
+
+/* Hero & Arcade Grid Sections */
+body.tail-container #hero {
+    background-color: var(--rg-bg-0) !important;
+    background-image:
+        radial-gradient(circle at 18% 20%, rgba(192, 132, 252, 0.16) 0%, transparent 42%),
+        radial-gradient(circle at 82% 72%, rgba(34, 211, 238, 0.14) 0%, transparent 44%),
+        linear-gradient(rgba(56, 189, 248, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56, 189, 248, 0.05) 1px, transparent 1px),
+        linear-gradient(180deg, #110d2a 0%, #080716 100%) !important;
+    background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px, 100% 100% !important;
+    border-bottom: 2px solid var(--rg-border);
+}
+
+body.tail-container #products,
+body.tail-container #constructor,
+body.tail-container .mockup-stage {
+    background-color: var(--rg-bg-1) !important;
+    background-image:
+        linear-gradient(rgba(56, 189, 248, 0.09) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56, 189, 248, 0.09) 1px, transparent 1px),
+        radial-gradient(circle at 50% 0%, rgba(168, 85, 247, 0.12) 0%, transparent 58%) !important;
+    background-size: 36px 36px, 36px 36px, 100% 100% !important;
+    background-repeat: repeat, repeat, no-repeat !important;
+}
+
+body.tail-container footer {
+    background: linear-gradient(180deg, #0d0b22 0%, #05040d 100%) !important;
+    border-top: 2px solid var(--rg-border) !important;
+}
+
+/* Pixel-beveled Surfaces & Cards */
+body.tail-container .product-card-v2,
+body.tail-container .product-card,
+body.tail-container .stacked-card,
+body.tail-container .editor-tools,
+body.tail-container .editor-zone-bar,
+body.tail-container .editor-faq,
+body.tail-container .preview-detail-card,
+body.tail-container .mockup-stage,
+body.tail-container #mobile-panel-order > div,
+body.tail-container #cart-modal .relative,
+body.tail-container #product-modal .relative,
+body.tail-container #order-modal .relative,
+body.tail-container #invoice-modal .relative {
+    border-radius: 6px !important;
+    border: 2px solid var(--rg-border) !important;
+    background: linear-gradient(180deg, var(--rg-surface-2) 0%, var(--rg-surface) 100%) !important;
+    box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.08),
+        5px 5px 0 var(--rg-shadow) !important;
+}
+
+body.tail-container #mobile-panel-media {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+}
+
+body.tail-container .product-card-v2:hover {
+    border-color: var(--rg-border-hi) !important;
+    box-shadow:
+        inset 0 2px 0 rgba(56, 189, 248, 0.2),
+        5px 5px 0 var(--rg-shadow),
+        0 0 20px rgba(34, 211, 238, 0.18) !important;
+}
+
+body.tail-container .product-card-v2__media {
+    background: var(--rg-bg-0) !important;
+    border-bottom: 2px solid var(--rg-border) !important;
+    border-radius: 4px 4px 0 0 !important;
+}
+
+/* Tactile Arcade Buttons & Chips */
+body.tail-container .liquid-glass-btn,
+body.tail-container #hero-start-btn,
+body.tail-container #hero-gallery-btn,
+body.tail-container #nav-create-btn,
+body.tail-container #nav-contacts-btn,
+body.tail-container #nav-cart-btn,
+body.tail-container #nav-catalog-btn,
+body.tail-container .category-chip,
+body.tail-container .product-option,
+body.tail-container .format-btn,
+body.tail-container .product-color-btn,
+body.tail-container .product-size-btn,
+body.tail-container .editor-zone-btn,
+body.tail-container .mobile-tools-tab,
+body.tail-container #image-upload-trigger,
+body.tail-container #image-reset-btn,
+body.tail-container #image-remove-btn,
+body.tail-container #save-design-btn,
+body.tail-container #add-to-cart-btn,
+body.tail-container #order-submit-btn,
+body.tail-container #order-wallet-btn,
+body.tail-container #worldwide-submit-btn,
+body.tail-container #invoice-confirm-btn,
+body.tail-container #invoice-ua-requisites-btn,
+body.tail-container #modal-order-btn,
+body.tail-container #modal-size-chart-btn,
+body.tail-container .product-card-v2__order-btn,
+body.tail-container #cart-checkout-btn,
+body.tail-container #cart-clear-btn,
+body.tail-container .editor-tools-close-btn,
+body.tail-container [data-open-cart-fab] {
+    border-radius: 4px !important;
+    border: 2px solid var(--rg-border) !important;
+    box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.14),
+        3px 3px 0 var(--rg-shadow) !important;
+    transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.15s ease, background 0.15s ease !important;
+}
+
+body.tail-container .liquid-glass-btn:active,
+body.tail-container #hero-start-btn:active,
+body.tail-container #hero-gallery-btn:active,
+body.tail-container #nav-create-btn:active,
+body.tail-container #nav-cart-btn:active,
+body.tail-container .category-chip:active,
+body.tail-container .product-option:active,
+body.tail-container .format-btn:active,
+body.tail-container .editor-zone-btn:active,
+body.tail-container #save-design-btn:active,
+body.tail-container #add-to-cart-btn:active,
+body.tail-container #order-submit-btn:active,
+body.tail-container .product-card-v2__order-btn:active {
+    transform: translate(2px, 2px) !important;
+    box-shadow: 1px 1px 0 var(--rg-shadow) !important;
+}
+
+/* Primary Arcade Blue / Cyan Buttons */
+body.tail-container #hero-start-btn,
+body.tail-container #nav-create-btn,
+body.tail-container #nav-contacts-btn,
+body.tail-container #save-design-btn,
+body.tail-container #cart-checkout-btn,
+body.tail-container [data-open-cart-fab] {
+    background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%) !important;
+    border-color: #7dd3fc !important;
+    color: #ffffff !important;
+}
+
+body.tail-container #hero-start-btn:hover,
+body.tail-container #nav-create-btn:hover,
+body.tail-container #save-design-btn:hover,
+body.tail-container #cart-checkout-btn:hover,
+body.tail-container [data-open-cart-fab]:hover {
+    background: linear-gradient(180deg, #60a5fa 0%, #2563eb 100%) !important;
+    border-color: #bae6fd !important;
+}
+
+/* Secondary Console Slate Buttons */
+body.tail-container #nav-cart-btn,
+body.tail-container #hero-gallery-btn,
+body.tail-container .category-chip,
+body.tail-container .product-option,
+body.tail-container .format-btn,
+body.tail-container .editor-zone-btn,
+body.tail-container .mobile-tools-tab,
+body.tail-container #image-upload-trigger,
+body.tail-container #image-reset-btn,
+body.tail-container #image-remove-btn,
+body.tail-container #modal-size-chart-btn {
+    background: linear-gradient(180deg, #211d49 0%, #141130 100%) !important;
+    border-color: var(--rg-border) !important;
+    color: var(--rg-text) !important;
+}
+
+body.tail-container .category-chip:hover,
+body.tail-container .product-option:hover,
+body.tail-container .format-btn:hover,
+body.tail-container .editor-zone-btn:hover,
+body.tail-container #hero-gallery-btn:hover,
+body.tail-container #nav-cart-btn:hover,
+body.tail-container #image-upload-trigger:hover {
+    border-color: var(--rg-cyan) !important;
+    color: #ffffff !important;
+}
+
+/* Active Selected Cartridge States */
+body.tail-container .category-chip.is-active,
+body.tail-container .product-option.is-active,
+body.tail-container .format-btn.is-active,
+body.tail-container .product-color-btn.is-active,
+body.tail-container .product-size-btn.is-active,
+body.tail-container .editor-zone-btn.is-active,
+body.tail-container .mobile-tools-tab.is-active {
+    background: linear-gradient(180deg, #2563eb 0%, #1e3a8a 100%) !important;
+    border-color: var(--rg-cyan) !important;
+    color: #ffffff !important;
+    box-shadow:
+        inset 0 2px 0 rgba(125, 211, 252, 0.35),
+        3px 3px 0 var(--rg-shadow),
+        0 0 14px rgba(34, 211, 238, 0.25) !important;
+}
+
+/* 1-UP Power Green Purchase / Order CTAs */
+body.tail-container #add-to-cart-btn,
+body.tail-container #order-submit-btn,
+body.tail-container #worldwide-submit-btn,
+body.tail-container #invoice-confirm-btn,
+body.tail-container #invoice-ua-requisites-btn,
+body.tail-container #modal-order-btn,
+body.tail-container .product-card-v2__order-btn {
+    background: linear-gradient(180deg, #22c55e 0%, #15803d 100%) !important;
+    border-color: #86efac !important;
+    color: #ffffff !important;
+    box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.28),
+        4px 4px 0 #052e16 !important;
+}
+
+body.tail-container #add-to-cart-btn:hover,
+body.tail-container #order-submit-btn:hover,
+body.tail-container #worldwide-submit-btn:hover,
+body.tail-container #invoice-confirm-btn:hover,
+body.tail-container #modal-order-btn:hover,
+body.tail-container .product-card-v2__order-btn:hover {
+    background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%) !important;
+    border-color: #bbf7d0 !important;
+}
+
+/* Preserve black-on-white icons in product base selector */
+body.tail-container .product-option__icon,
+body.tail-container .product-option__icon i,
+body.tail-container .product-option__icon svg {
+    background: #ffffff !important;
+    color: #111111 !important;
+}
+
+body.tail-container .product-option__icon {
+    border-radius: 4px !important;
+    border: 2px solid var(--rg-shadow) !important;
+    box-shadow: 2px 2px 0 var(--rg-cyan) !important;
+}
+
+/* Language Switcher Arcade Toggle */
+@media (min-width: 640px) {
+    body.tail-container #nav-lang-btn {
+        border-radius: 4px !important;
+        border: 2px solid var(--rg-border) !important;
+        background: var(--rg-bg-0) !important;
+        box-shadow: 3px 3px 0 var(--rg-shadow) !important;
+    }
+
+    body.tail-container .nav-lang-slider {
+        border-radius: 2px !important;
+        background: linear-gradient(180deg, #22d3ee 0%, #0284c7 100%) !important;
+    }
+}
+
+/* Inputs & Selects */
+body.tail-container input:not([type="file"]):not([type="range"]):not([type="checkbox"]):not([type="radio"]),
+body.tail-container textarea,
+body.tail-container select,
+body.tail-container .catalog-search-input {
+    border-radius: 4px !important;
+    border: 2px solid var(--rg-border) !important;
+    background: var(--rg-bg-0) !important;
+    color: #ffffff !important;
+    box-shadow: inset 2px 2px 0 rgba(0, 0, 0, 0.45) !important;
+}
+
+body.tail-container input:focus,
+body.tail-container textarea:focus,
+body.tail-container select:focus,
+body.tail-container .catalog-search-input:focus {
+    border-color: var(--rg-cyan) !important;
+    box-shadow:
+        inset 2px 2px 0 rgba(0, 0, 0, 0.45),
+        0 0 0 2px rgba(34, 211, 238, 0.25) !important;
+}
+
+/* Retro Pixel Dashed Print Frame (single crisp border, zero inner border) */
+body.tail-container .print-area {
+    border-radius: 4px !important;
+    border: 2px dashed rgba(34, 211, 238, 0.78) !important;
+}
+
+body.tail-container .upload-prompt__card {
+    border-radius: 4px !important;
+    border-width: 2px !important;
+}
+
+body.tail-container .upload-prompt__icon {
+    border-radius: 4px !important;
+    background: linear-gradient(180deg, #38bdf8 0%, #2563eb 100%) !important;
+    border: 2px solid #bae6fd !important;
+    box-shadow: 3px 3px 0 var(--rg-shadow) !important;
+}
+
+/* Zone completion LED dot */
+body.tail-container .editor-zone-btn__dot {
+    border-radius: 2px !important;
+    background: var(--rg-gold) !important;
+    box-shadow: 0 0 8px rgba(250, 204, 21, 0.85) !important;
+}
+
+/* Keep FAQ & Promo readable */
+body.tail-container #cart-promo-toggle {
+    color: var(--rg-text-soft) !important;
+}
+
+body.tail-container #cart-promo-toggle:hover,
+body.tail-container #cart-promo-toggle.is-open {
+    color: var(--rg-gold) !important;
+    text-shadow: 0 0 10px rgba(250, 204, 21, 0.4) !important;
+}
+
+body.tail-container #cart-promo-status.is-success,
+body.tail-container #cart-promo-discount-line {
+    color: #4ade80 !important;
+}
+
+@media (max-width: 639px) {
+    body.tail-container .hero-availability-pill,
+    body.tail-container .catalog-section-pill,
+    body.tail-container #selected-product-chip,
+    body.tail-container #editor-zone-counter {
+        font-size: 0.56rem !important;
+    }
+
+    body.tail-container #price-value {
+        font-size: 1.05rem !important;
+    }
+}

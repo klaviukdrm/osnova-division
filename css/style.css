@@ -4590,6 +4590,13 @@ body.tail-container #price-breakdown {
     color: #94a3b8 !important;
 }
 
+body.tail-container .product-option__icon,
+body.tail-container .product-option__icon i,
+body.tail-container .product-option__icon svg {
+    background: #ffffff !important;
+    color: #111111 !important;
+}
+
 /* Studio Print Area & Upload Prompt Visual Polish */
 body.tail-container .print-area {
     border: 1.5px dashed rgba(37, 99, 235, 0.62) !important;

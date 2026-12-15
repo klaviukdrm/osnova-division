@@ -16,7 +16,8 @@
 
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="css/style.css?v=20261215_4">
+    <link rel="stylesheet" href="css/style.css?v=20261215_5">
+    <link rel="stylesheet" href="css/retro-gaming.css?v=20261215_3">
 </head>
 <body class="tail-container bg-white text-slate-900 overflow-x-hidden">
     <nav class="bg-white/95 border-b border-slate-200 sticky top-0 z-50 backdrop-blur">
@@ -104,10 +105,10 @@
                             <div>
                                 <div class="flex items-center justify-between gap-3 mb-3">
                                     <p class="text-sm text-slate-500">Формат друку</p>
-                                    <span id="print-dimensions" class="text-xs font-medium text-slate-500">420 x 594 мм</span>
+                                    <span id="print-dimensions" class="text-xs font-medium text-slate-500">297 x 420 мм</span>
                                 </div>
                                 <div id="format-buttons" class="grid grid-cols-2 gap-2"></div>
-                                <p id="format-note" class="text-xs leading-relaxed text-slate-500 mt-3">Максимальна фронтальна зона для великих ілюстрацій.</p>
+                                <p id="format-note" class="text-xs leading-relaxed text-slate-500 mt-3">Стандартна зона для центрального принта.</p>
                             </div>
 
                             <div>
@@ -155,7 +156,7 @@
                             </span>
                             <span id="preview-format-pill" class="preview-format-pill inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-50 text-blue-700 font-medium">
                                 <i class="fa-solid fa-ruler-combined"></i>
-                                A2 • 420 x 594 мм
+                                A3 • 297 x 420 мм
                             </span>
                             <span class="preview-help-pill inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-slate-200 text-slate-500">
                                 <i class="fa-solid fa-hand-point-up"></i>
@@ -181,7 +182,7 @@
                                 <img id="product-mockup-image" src="images/bila futba.jpg" alt="Базова футболка" class="product-mockup-image" loading="eager">
 
                                 <div id="print-area" class="print-area">
-                                    <div id="print-area-badge" class="print-area__badge">A2 • 420 x 594 мм</div>
+                                    <div id="print-area-badge" class="print-area__badge">A3 • 297 x 420 мм</div>
                                     <div class="print-safe-zone"></div>
                                     <div id="print-canvas" class="print-canvas" data-layout="empty" data-product-kind="apparel">
                                         <div id="preview-text" class="preview-text text-blue-700"></div>
@@ -848,8 +849,8 @@
 
     <script src="js/ui-helpers.js?v=20261213_7"></script>
     <script src="js/editor-garment-art.js?v=20261213_7"></script>
-    <script src="js/editor.js?v=20261215_3"></script>
-    <script src="js/catalog.js?v=20261215_1"></script>
+    <script src="js/editor.js?v=20261216_1"></script>
+    <script src="js/catalog.js?v=20261215_2"></script>
     <script src="js/main.js?v=20261213_7"></script>
 </body>
 </html>

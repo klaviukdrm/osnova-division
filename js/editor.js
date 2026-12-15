@@ -844,7 +844,8 @@ const Editor = {
         this.renderProductSelector();
         this.bindEvents();
         this.applySaveButtonState();
-        this.selectProduct(this.state.productId);
+        this.selectProduct(this.state.productId, this.requestedRouteFormatId ? { formatId: this.requestedRouteFormatId } : {});
+        this.requestedRouteFormatId = null;
         this.updatePreviewText();
         this.updatePreviewColor();
         this.setupUploadDragAndDrop();
@@ -860,6 +861,8 @@ const Editor = {
         const requestedFormat = params.get('format');
         const requestedText = params.get('text');
         const requestedPanel = params.get('panel');
+
+        this.requestedRouteFormatId = requestedFormat ? String(requestedFormat).trim() : null;
 
         if (requestedProduct && this.products.some((product) => product.id === requestedProduct)) {
             this.state.productId = requestedProduct;
@@ -877,8 +880,8 @@ const Editor = {
             }
         }
 
-        if (requestedFormat) {
-            this.state.formatId = requestedFormat;
+        if (this.requestedRouteFormatId) {
+            this.state.formatId = this.requestedRouteFormatId;
         }
 
         if (requestedText && this.elements.textInput) {
@@ -1518,16 +1521,23 @@ const Editor = {
         subtitleEl.classList.toggle('hidden', iconOnlyMode);
     },
 
+    getResolvedZoneFixedFormat(product = this.getSelectedProduct(), zoneKey = this.getActiveZoneKey(product), zoneDef = this.getZoneDefinition(zoneKey)) {
+        if (zoneDef?.kind !== 'fixed' || !zoneDef?.format) return null;
+        const override = product?.zoneFormatOverrides?.[zoneKey];
+        return override ? { ...zoneDef.format, ...override } : zoneDef.format;
+    },
+
     getSelectedFormat(product = this.getSelectedProduct(), zoneKey = this.getActiveZoneKey(product)) {
         const zoneDef = this.getZoneDefinition(zoneKey);
-        if (zoneDef.kind === 'fixed' && zoneDef.format) {
-            const override = product?.zoneFormatOverrides?.[zoneKey];
-            return override ? { ...zoneDef.format, ...override } : zoneDef.format;
+        const fixedFormat = this.getResolvedZoneFixedFormat(product, zoneKey, zoneDef);
+        if (fixedFormat) {
+            return fixedFormat;
         }
         const storedZoneFormatId = this.getZoneStoreForProduct(product?.id)?.[zoneKey]?.formatId;
         const isActiveMainZone = product?.id === this.state.productId && zoneKey === this.getActiveZoneKey(product);
-        const activeFallback = isActiveMainZone ? this.state.formatId : null;
-        const targetId = storedZoneFormatId || activeFallback || product.defaultFormatId;
+        const targetId = isActiveMainZone
+            ? (this.state.formatId || storedZoneFormatId || product.defaultFormatId)
+            : (storedZoneFormatId || product.defaultFormatId);
         return product.formats.find((format) => format.id === targetId)
             || product.formats.find((format) => format.id === product.defaultFormatId)
             || product.formats[0];
@@ -1819,10 +1829,33 @@ const Editor = {
         return labelsByProductId[product?.id] || ' разом з виробом';
     },
 
+    getProductIconHtml(product, sizePx = 21) {
+        const key = product?.artKind || product?.id || '';
+        const svgAttrs = `viewBox="0 0 24 24" width="${sizePx}" height="${sizePx}" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;flex-shrink:0;"`;
+
+        if (key === 'tshirt' || key === 'tshirt-white') {
+            return `<svg ${svgAttrs}><path d="M8.5 4.5a3.5 3.5 0 0 0 7 0l3.8 1.9 2.2 4.3-3.1 1.6-1.4-2.1V20H7v-9.8l-1.4 2.1-3.1-1.6 2.2-4.3 3.8-1.9Z" fill="currentColor" fill-opacity="0.14"/></svg>`;
+        }
+
+        if (key === 'longsleeve') {
+            return `<svg ${svgAttrs}><path d="M8.8 4.2a3.2 3.2 0 0 0 6.4 0l3.6 1.5 2.9 12.6-2.9.8-1.8-9.2V20H7V9.9l-1.8 9.2-2.9-.8 2.9-12.6 3.6-1.5Z" fill="currentColor" fill-opacity="0.14"/></svg>`;
+        }
+
+        if (key === 'sweatshirt') {
+            return `<svg ${svgAttrs}><path d="M8.5 4.2a3.5 3.5 0 0 0 7 0l3.8 1.7 2.4 11.8-3 .7-1.6-8V20H6.9v-9.6l-1.6 8-3-.7L4.7 5.9l3.8-1.7Z" fill="currentColor" fill-opacity="0.14"/><path d="M10.5 7.4L12 9.4l1.5-2"/><path d="M6.9 17.6h10.2"/><path d="M2.6 16.3l2.9.6m15.9-.6l-2.9.6"/></svg>`;
+        }
+
+        if (key === 'hoodie' || key === 'hoodie-black') {
+            return `<svg ${svgAttrs}><path d="M9.2 6.8C9.2 3.8 10.4 2.4 12 2.4s2.8 1.4 2.8 4.4l4.1 1.6 2.6 10.2-2.9.7-1.6-7.6V21H7v-9.3l-1.6 7.6-2.9-.7L5.1 8.4l4.1-1.6Z" fill="currentColor" fill-opacity="0.14"/><path d="M9.4 6.9c.7 1.4 1.6 2 2.6 2s1.9-.6 2.6-2"/><path d="M10.8 8.9v3.2m2.4-3.2v3.2"/><path d="M9 17.3h6l.8 3.7H8.2l.8-3.7Z"/></svg>`;
+        }
+
+        return `<i class="fa-solid ${product?.icon || 'fa-mug-hot'}"></i>`;
+    },
+
     renderProductSelector() {
         this.elements.productSelector.innerHTML = this.products.map((product) => `
             <button type="button" class="product-option" data-product-id="${product.id}" aria-pressed="false">
-                <span class="product-option__icon"><i class="fa-solid ${product.icon}"></i></span>
+                <span class="product-option__icon">${this.getProductIconHtml(product, 21)}</span>
                 <span>
                     <span class="product-option__title">${product.name}</span>
                     <span class="product-option__meta">${product.description}</span>
@@ -1975,9 +2008,10 @@ const Editor = {
             const def = this.getZoneDefinition(zoneKey);
             const isActive = zoneKey === activeZone;
             const isFilled = this.isZoneFilled(product, zoneKey);
+            const isBackPrimaryOnly = zoneKey === 'back' && !this.isZoneFilled(product, 'front') && isFilled;
             const extraText = def.kind === 'fixed' && def.price
                 ? `+${def.price}₴`
-                : (zoneKey === 'back' ? `+${this.getExtraMainZoneSurcharge(this.getSelectedFormat(product, 'back'))}₴` : '');
+                : (zoneKey === 'back' && !isBackPrimaryOnly ? `+${this.getExtraMainZoneSurcharge(this.getSelectedFormat(product, 'back'))}₴` : '');
 
             return `
                 <button
@@ -2079,19 +2113,6 @@ const Editor = {
         }
         const activeZone = this.getActiveZoneKey(product);
 
-        this.renderZoneButtons();
-        this.renderFormatButtons();
-        this.renderProductColorSelector();
-        this.renderProductSizeSelector();
-        this.syncProductButtons();
-        this.configureTextSlider(product);
-        this.updateProductMeta(product);
-        this.updateProductMockup(product);
-        this.syncEditorSizeChartModal(product);
-        this.elements.mockupContainer.style.setProperty('--mockup-max-width', `${product.previewWidth}px`);
-        this.elements.mockupStage.dataset.productKind = product.kind;
-        this.elements.printCanvas.dataset.productKind = product.kind;
-
         const storedFormatId = this.getZoneStoreForProduct(product.id)?.[activeZone]?.formatId;
         const zoneDef = this.getZoneDefinition(activeZone);
         let nextFormatId = this.getDefaultFormatIdForZone(product, activeZone);
@@ -2102,9 +2123,20 @@ const Editor = {
             nextFormatId = options.formatId;
         } else if (storedFormatId && product.formats.some((format) => format.id === storedFormatId)) {
             nextFormatId = storedFormatId;
-        } else if (product.formats.some((format) => format.id === this.state.formatId)) {
-            nextFormatId = this.state.formatId;
         }
+
+        this.state.formatId = nextFormatId;
+        this.renderZoneButtons();
+        this.renderFormatButtons();
+        this.renderProductColorSelector();
+        this.renderProductSizeSelector();
+        this.syncProductButtons();
+        this.configureTextSlider(product);
+        this.updateProductMockup(product);
+        this.syncEditorSizeChartModal(product);
+        this.elements.mockupContainer.style.setProperty('--mockup-max-width', `${product.previewWidth}px`);
+        this.elements.mockupStage.dataset.productKind = product.kind;
+        this.elements.printCanvas.dataset.productKind = product.kind;
 
         this.restoreZoneFromStore(product, activeZone);
         this.selectFormat(nextFormatId, { preserveDesignDirty: true, skipSaveStore: true });
@@ -2199,11 +2231,17 @@ const Editor = {
         const product = this.getSelectedProduct();
         const zoneKey = this.getActiveZoneKey(product);
         const zoneDef = this.getZoneDefinition(zoneKey);
-        const format = (zoneDef.kind === 'fixed' && zoneDef.format)
-            ? zoneDef.format
-            : (product.formats.find((item) => item.id === formatId) || product.formats[0]);
+        const fixedFormat = this.getResolvedZoneFixedFormat(product, zoneKey, zoneDef);
+        const format = fixedFormat
+            || product.formats.find((item) => item.id === formatId)
+            || product.formats.find((item) => item.id === product.defaultFormatId)
+            || product.formats[0];
 
         this.state.formatId = format.id;
+        const zoneStore = this.getZoneStoreForProduct(product.id);
+        if (zoneStore[zoneKey]) {
+            zoneStore[zoneKey].formatId = format.id;
+        }
         const box = this.getEffectiveFormatBox(product, zoneKey, format);
 
         this.elements.printArea.style.setProperty('--print-top', `${box.top}%`);
@@ -2255,7 +2293,7 @@ const Editor = {
         this.elements.selectedProductName.innerHTML = `<span>${previewProductLabel}</span> <span>для кастомного друку</span>`;
         this.elements.previewDetailProduct.textContent = previewProductLabel;
         const zoneSuffix = product.kind === 'apparel' && zoneDef?.label ? ` • ${zoneDef.label}` : '';
-        this.elements.previewProductPill.innerHTML = `<i class="fa-solid ${product.icon}"></i><span>${previewProductLabel}${zoneSuffix}</span>`;
+        this.elements.previewProductPill.innerHTML = `${this.getProductIconHtml(product, 15)}<span>${previewProductLabel}${zoneSuffix}</span>`;
         this.elements.previewZoneInfo.textContent = product.maxPrintHint;
         this.elements.productColorName.textContent = visual.colorLabel;
         this.elements.productColorSwatch.style.background = visual.swatch;
@@ -3778,7 +3816,7 @@ const Editor = {
         const pricing = this.calculateProductPricing(product, selectedSize);
         const zoneTags = pricing.filledZones.length
             ? pricing.filledZones.map((zone) => (zone.formatLabel ? `${zone.label} (${zone.formatLabel})` : zone.label))
-            : [format.label];
+            : [pricing.primaryFormat?.label || format?.label || 'A3'];
         const primaryName = this.getZoneDefinition(pricing.primaryZoneKey)?.label || 'Перед';
         const primaryFmt = pricing.primaryFormat?.label ? ` ${pricing.primaryFormat.label}` : '';
         const detailParts = [`База + ${primaryName}${primaryFmt}: ${pricing.basePrice} грн`];

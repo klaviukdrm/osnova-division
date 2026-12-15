@@ -113,6 +113,7 @@ function buildNotFoundHtml(baseUrl) {
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/retro-gaming.css?v=20261215_1">
 </head>
 <body class="tail-container bg-white text-slate-900">
     <main class="min-h-screen flex items-center justify-center px-6">
@@ -202,6 +203,7 @@ function buildProductHtml(product, baseUrl) {
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/retro-gaming.css?v=20261215_1">
     <style>
         .product-page-btn {
             display: inline-flex;

@@ -401,7 +401,7 @@ function buildProductHtml(product, baseUrl) {
                 \u0414\u043e \u043a\u0430\u0442\u0430\u043b\u043e\u0433\u0443
             </a>
             <a href="/index.html" class="flex items-center gap-2 text-slate-900 font-semibold">
-                <img src="/images/photo_2025-09-24_14-16-02.jpg" alt="\u041b\u043e\u0433\u043e\u0442\u0438\u043f" class="w-8 h-8 rounded-xl object-cover border border-slate-200">
+                <img src="/images/avatarochka.png" alt="\u041b\u043e\u0433\u043e\u0442\u0438\u043f" class="w-8 h-8 rounded-xl object-cover border border-slate-200">
                 <span>Ukrainian Print Family</span>
             </a>
         </div>
@@ -488,7 +488,7 @@ function buildProductHtml(product, baseUrl) {
             <div>
                 <div class="flex items-center gap-x-3 mb-6">
                     <div class="w-8 h-8 bg-white rounded-2xl border border-slate-200 overflow-hidden flex items-center justify-center">
-                        <img src="/images/photo_2025-09-24_14-16-02.jpg" alt="\u041b\u043e\u0433\u043e\u0442\u0438\u043f Ukrainian Print Family" class="w-full h-full object-cover">
+                        <img src="/images/avatarochka.png" alt="\u041b\u043e\u0433\u043e\u0442\u0438\u043f Ukrainian Print Family" class="w-full h-full object-cover">
                     </div>
                     <span class="text-2xl font-bold">Ukrainian Print Family</span>
                 </div>

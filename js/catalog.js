@@ -2239,16 +2239,7 @@ const Catalog = {
                                 </div>
                             ` : ''}
                             <div class="product-card-v2__sizes">
-                                ${availableSizes.map((size) => `
-                                    <button
-                                        type="button"
-                                        class="product-card-v2__size ${size === selectedSize ? 'is-active' : ''}"
-                                        data-action="select-size"
-                                        data-index="${index}"
-                                        data-size="${encodeURIComponent(size)}"
-                                        aria-pressed="${size === selectedSize}"
-                                    >${size}</button>
-                                `).join('')}
+                                ${this.renderCardSizeButtonsHtml(availableSizes, selectedSize, index)}
                             </div>
                         </div>
                     </div>
@@ -2300,7 +2291,24 @@ const Catalog = {
                 const sizes = this.getAvailableSizes(item, fitMode);
                 const selectedSize = this.getSelectedSize(item, sizes, fitMode);
                 this.setSelectedSize(item, selectedSize, fitMode);
-                this.renderProducts();
+                const cardEl = actionElement.closest('.product-card-v2');
+                if (cardEl) {
+                    cardEl.querySelectorAll('.product-card-v2__fit-btn').forEach((btn) => {
+                        const active = this.normalizeFitMode(btn.getAttribute('data-fit') || '') === fitMode;
+                        btn.classList.toggle('is-active', active);
+                        btn.setAttribute('aria-pressed', String(active));
+                    });
+                    const sizesWrap = cardEl.querySelector('.product-card-v2__sizes');
+                    if (sizesWrap) {
+                        sizesWrap.innerHTML = this.renderCardSizeButtonsHtml(sizes, selectedSize, index);
+                    }
+                    const priceEl = cardEl.querySelector('.product-card-v2__price');
+                    if (priceEl) {
+                        priceEl.textContent = this.formatPrice(this.getProductPrice(item, selectedSize));
+                    }
+                } else {
+                    this.renderProducts();
+                }
                 return;
             }
 
@@ -2309,7 +2317,21 @@ const Catalog = {
                 if (!selectedSize) return;
                 const selectedFit = this.getSelectedFit(item);
                 this.setSelectedSize(item, selectedSize, selectedFit);
-                this.renderProducts();
+                const cardEl = actionElement.closest('.product-card-v2');
+                if (cardEl) {
+                    cardEl.querySelectorAll('.product-card-v2__size').forEach((btn) => {
+                        const btnSize = decodeURIComponent(btn.getAttribute('data-size') || '');
+                        const active = btnSize === selectedSize;
+                        btn.classList.toggle('is-active', active);
+                        btn.setAttribute('aria-pressed', String(active));
+                    });
+                    const priceEl = cardEl.querySelector('.product-card-v2__price');
+                    if (priceEl) {
+                        priceEl.textContent = this.formatPrice(this.getProductPrice(item, selectedSize));
+                    }
+                } else {
+                    this.renderProducts();
+                }
                 return;
             }
 
@@ -2336,6 +2358,19 @@ const Catalog = {
         };
 
         this.renderPagination(filteredList.length);
+    },
+
+    renderCardSizeButtonsHtml(sizes = [], selectedSize = '', index = 0) {
+        return (Array.isArray(sizes) ? sizes : []).map((size) => `
+            <button
+                type="button"
+                class="product-card-v2__size ${size === selectedSize ? 'is-active' : ''}"
+                data-action="select-size"
+                data-index="${index}"
+                data-size="${encodeURIComponent(size)}"
+                aria-pressed="${size === selectedSize}"
+            >${size}</button>
+        `).join('');
     },
 
     handleCardImageError(imageElement) {

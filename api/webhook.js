@@ -6,9 +6,7 @@ const {
     releaseSmsClaim
 } = require('./_lib/order-store');
 const { normalizePhoneE164 } = require('./_lib/order-utils');
-
-const TURBOSMS_TOKEN = process.env.TURBOSMS_TOKEN;
-const TURBOSMS_SENDER = process.env.TURBOSMS_SENDER;
+const { normalizeUkrainianPhone, buildOrderSmsText, sendTurboSms } = require('./_lib/sms');
 
 function toPlainObjectBody(body) {
     if (!body) return {};
@@ -28,43 +26,11 @@ function toPlainObjectBody(body) {
     return {};
 }
 
-async function sendOrderSuccessSms(phone) {
-    const token = String(TURBOSMS_TOKEN || '').trim();
-    const sender = String(TURBOSMS_SENDER || '').trim();
-    if (!token) {
-        throw new Error('TURBOSMS_TOKEN is not configured');
-    }
-    if (!sender) {
-        throw new Error('TURBOSMS_SENDER is not configured');
-    }
-
-    const response = await fetch('https://api.turbosms.ua/message/send.json', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify({
-            recipients: [phone],
-            sms: {
-                sender,
-                text: 'Ваш заказ оформлен ✅ Ожидайте доставку'
-            }
-        })
+async function sendOrderSuccessSms(phone, orderId = '') {
+    return sendTurboSms({
+        phone,
+        text: buildOrderSmsText(orderId)
     });
-
-    const rawBody = await response.text();
-    let parsedBody = null;
-    try {
-        parsedBody = rawBody ? JSON.parse(rawBody) : null;
-    } catch (_) {
-        parsedBody = null;
-    }
-
-    const responseCode = Number(parsedBody?.response_code);
-    if (!response.ok || (Number.isFinite(responseCode) && responseCode !== 0)) {
-        throw new Error(`TurboSMS API error: status=${response.status}, body=${rawBody || '<empty>'}`);
-    }
 }
 
 module.exports = async (req, res) => {
@@ -108,8 +74,8 @@ module.exports = async (req, res) => {
             return;
         }
 
-        const normalizedPhone = normalizePhoneE164(order?.phone);
-        if (!normalizedPhone) {
+        const normalizedPhone = normalizeUkrainianPhone(order?.phone) || normalizePhoneE164(order?.phone);
+        if (!normalizedPhone || !normalizedPhone.startsWith('+380')) {
             await updateOrderById(orderId, { status: 'success' }).catch(() => null);
             res.status(200).json({
                 ok: true,
@@ -133,7 +99,7 @@ module.exports = async (req, res) => {
         }
 
         try {
-            await sendOrderSuccessSms(normalizedPhone);
+            await sendOrderSuccessSms(normalizedPhone, orderId);
             await markSmsSent(orderId);
             res.status(200).json({
                 ok: true,

@@ -1,6 +1,7 @@
 const { sendTelegramMessage, sendTelegramMediaGroup } = require('../_lib/telegram');
 const { buildSignature } = require('../_lib/liqpay');
 const { applyPromoToOrderPayload } = require('../_lib/promo-utils');
+const { saveOrder } = require('../_lib/order-store');
 const {
     generateOrderId,
     parseOrderPayload,
@@ -237,6 +238,18 @@ module.exports = async (req, res) => {
     const signature = buildSignature(privateKey, data);
     const checkoutUrl = `https://www.liqpay.ua/api/3/checkout?data=${encodeURIComponent(data)}&signature=${encodeURIComponent(signature)}`;
 
+    // Persist order phone before redirecting so LiqPay callback can send confirmation SMS after payment.
+    const saveOrderPromise = saveOrder({
+        orderId,
+        phone: order.phone,
+        email: order.email,
+        status: 'created'
+    }).catch((storeError) => {
+        console.warn('Failed to persist pending LiqPay order before redirect:', storeError?.message || storeError);
+        return null;
+    });
+    await Promise.race([saveOrderPromise, sleep(2500)]);
+
     // Return checkout URL immediately so user is redirected without waiting for Telegram uploads.
     res.status(200).json({
         orderId,
@@ -246,5 +259,5 @@ module.exports = async (req, res) => {
     const notifyPromise = notifyTelegramAboutCreatedOrder(order, orderId, siteOrigin).catch((error) => {
         console.error('Failed to notify Telegram about created LiqPay order.', error);
     });
-    scheduleBackgroundTask(notifyPromise);
+    scheduleBackgroundTask(Promise.allSettled([saveOrderPromise, notifyPromise]));
 };

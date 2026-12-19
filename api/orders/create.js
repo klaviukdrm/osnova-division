@@ -1,5 +1,7 @@
 const { sendTelegramMessage, sendTelegramMediaGroup, sendTelegramPhoto, sendTelegramDocument } = require('../_lib/telegram');
 const { applyPromoToOrderPayload } = require('../_lib/promo-utils');
+const { sendOrderConfirmationSms } = require('../_lib/sms');
+const { saveOrder, claimOrderForSms, markSmsSent, releaseSmsClaim } = require('../_lib/order-store');
 const {
     generateOrderId,
     parseOrderPayload,
@@ -149,6 +151,40 @@ async function sendOrderNotifications({ order, body, orderId, text, siteOrigin }
             });
         } catch (adminPreviewError) {
             console.warn('Failed to send admin product media group to Telegram.', adminPreviewError);
+        }
+    }
+
+    // Invoice orders are treated as confirmed immediately once submitted with a receipt;
+    // send SMS confirmation only to Ukrainian (+380) numbers.
+    if (order.orderType !== 'worldwide') {
+        let claimedInStore = false;
+        try {
+            const saved = await saveOrder({
+                orderId,
+                phone: order.phone,
+                email: order.email,
+                status: 'success'
+            }).catch(() => null);
+            if (saved) {
+                const claimed = await claimOrderForSms(orderId).catch(() => null);
+                claimedInStore = Boolean(claimed);
+            }
+
+            const smsResult = await sendOrderConfirmationSms({
+                orderId,
+                phone: order.phone,
+                orderType: order.orderType
+            });
+            if (smsResult?.sent && claimedInStore) {
+                await markSmsSent(orderId).catch(() => null);
+            } else if (!smsResult?.sent && claimedInStore) {
+                await releaseSmsClaim(orderId).catch(() => null);
+            }
+        } catch (smsError) {
+            if (claimedInStore) {
+                await releaseSmsClaim(orderId).catch(() => null);
+            }
+            console.warn('Failed to send invoice order confirmation SMS:', smsError?.message || smsError);
         }
     }
 }

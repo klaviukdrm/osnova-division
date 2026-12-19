@@ -1,6 +1,8 @@
 const { sendTelegramMessage } = require('../_lib/telegram');
 const { buildPaidOrderMessage } = require('../_lib/order-utils');
 const { buildSignature, fetchLiqPayPaymentStatus } = require('../_lib/liqpay');
+const { sendOrderConfirmationSms } = require('../_lib/sms');
+const { getOrderById, claimOrderForSms, markSmsSent, releaseSmsClaim } = require('../_lib/order-store');
 
 function parseUrlEncodedBody(raw) {
     if (!raw || typeof raw !== 'string') return {};
@@ -144,6 +146,33 @@ module.exports = async (req, res) => {
             amount,
             currency
         });
+
+        // Send confirmation SMS only after confirmed payment, deduplicated via order-store.
+        let claimedForSms = false;
+        try {
+            const storedOrder = await getOrderById(orderId).catch(() => null);
+            if (storedOrder?.phone) {
+                const claimed = await claimOrderForSms(orderId).catch(() => null);
+                if (claimed) {
+                    claimedForSms = true;
+                    const smsResult = await sendOrderConfirmationSms({
+                        orderId,
+                        phone: storedOrder.phone,
+                        orderType: 'ua'
+                    });
+                    if (smsResult?.sent) {
+                        await markSmsSent(orderId).catch(() => null);
+                    } else {
+                        await releaseSmsClaim(orderId).catch(() => null);
+                    }
+                }
+            }
+        } catch (smsError) {
+            if (claimedForSms) {
+                await releaseSmsClaim(orderId).catch(() => null);
+            }
+            console.warn('Failed to send LiqPay paid confirmation SMS:', smsError?.message || smsError);
+        }
     } else if (statusGroup === 'pending') {
         console.info('LiqPay payment pending', {
             order_id: orderId,

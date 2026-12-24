@@ -112,7 +112,8 @@ const Catalog = {
         activeOrderRegion: 'ua',
         activeWwPayTab: 'euro',
         appliedPromo: null,
-        promoMenuOpen: false
+        promoMenuOpen: false,
+        holidayNoticeShownOnPage: false
     },
 
     convertUahToEur(uahValue) {
@@ -2619,6 +2620,18 @@ const Catalog = {
         this.loadFavoritesFromStorage();
         this.renderCartModal();
         window.UI?.openModal('cart-modal');
+
+        if (!this.state.holidayNoticeShownOnPage) {
+            this.state.holidayNoticeShownOnPage = true;
+            const isEn = (window.localStorage.getItem('upf_lang') || 'ua') === 'en';
+            const noticeText = isEn
+                ? 'IMPORTANT SHIPPING NOTICE\n\nProduction is on holiday from Dec 30 to Jan 3. Orders placed up to Dec 24 inclusive will ship before New Year; after Dec 24 — after Jan 3.'
+                : 'ВАЖЛИВО ЩОДО ВІДПРАВОК\n\nЗ 30 грудня по 3 січня виробництво у відпустці. Замовлення до 24 грудня включно відправимо до Нового року, після 24 грудня — вже після 3 січня.';
+            window.UI?.showToast?.(noticeText, {
+                tone: 'warning',
+                duration: 5000
+            });
+        }
     },
 
     closeCartModal(options = {}) {

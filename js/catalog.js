@@ -1292,7 +1292,7 @@ const Catalog = {
         window.clearTimeout(this._promoDebounceTimer);
         this.state.appliedPromo = null;
         this.savePromoToStorage();
-        this.renderCartModal();
+        this.syncCartSummaryAndPromoUi();
         if (notify) {
             const isEn = (window.localStorage.getItem('upf_lang') || 'ua') === 'en';
             window.UI?.showToast?.(isEn ? 'Promo code removed.' : 'Промокод прибрано.', { tone: 'info' });
@@ -1324,7 +1324,7 @@ const Catalog = {
         }
 
         if (this.getAppliedPromo()?.code === code) {
-            this.renderCartModal();
+            this.syncCartSummaryAndPromoUi();
             return true;
         }
 
@@ -1347,7 +1347,7 @@ const Catalog = {
                 if (this.state.appliedPromo) {
                     this.state.appliedPromo = null;
                     this.savePromoToStorage();
-                    this.renderCartModal();
+                    this.syncCartSummaryAndPromoUi();
                 }
                 setStatus(isEn ? 'Invalid promo code' : 'Невірний промокод', true);
                 return false;
@@ -1357,7 +1357,7 @@ const Catalog = {
                 code: String(result.code || code).trim().toUpperCase(),
                 discountPercent: Number(result.discountPercent || 10)
             };
-            this.renderCartModal();
+            this.syncCartSummaryAndPromoUi();
             window.UI?.showToast?.(isEn ? 'Promo code applied!' : 'Промокод застосовано!', { tone: 'success' });
             return true;
         } catch (error) {
@@ -1621,7 +1621,7 @@ const Catalog = {
         return true;
     },
 
-    renderCartModal() {
+    syncCartSummaryAndPromoUi() {
         const list = document.getElementById('cart-items-list');
         const emptyState = document.getElementById('cart-empty-state');
         const total = document.getElementById('cart-total-price');
@@ -1636,7 +1636,7 @@ const Catalog = {
         const checkoutButton = document.getElementById('cart-checkout-btn');
         const clearButton = document.getElementById('cart-clear-btn');
 
-        if (!list || !emptyState || !total || !checkoutButton || !clearButton) return;
+        if (!list || !emptyState || !total || !checkoutButton || !clearButton) return false;
 
         const isEn = (window.localStorage.getItem('upf_lang') || 'ua') === 'en';
 
@@ -1658,7 +1658,7 @@ const Catalog = {
             checkoutButton.classList.add('opacity-60', 'pointer-events-none');
             clearButton.disabled = true;
             clearButton.classList.add('opacity-60', 'pointer-events-none');
-            return;
+            return false;
         }
 
         emptyState.classList.add('hidden');
@@ -1712,6 +1712,17 @@ const Catalog = {
             }
         }
 
+        return true;
+    },
+
+    renderCartModal() {
+        const list = document.getElementById('cart-items-list');
+        if (!this.syncCartSummaryAndPromoUi() || !list) return;
+
+        const cartScrollBox = document.querySelector('#cart-modal > .relative');
+        const prevScrollTop = cartScrollBox ? cartScrollBox.scrollTop : 0;
+        const faqWasOpen = Boolean(list.querySelector('details.faq-anim')?.open);
+
         list.innerHTML = this.state.cartItems.map((entry) => {
             const item = entry.item || {};
             const quantity = this.normalizeQuantity(entry.quantity);
@@ -1756,19 +1767,19 @@ const Catalog = {
             <div class="cart-faq-wrap mt-2">
                 <style>
                     details.faq-anim[open] .faq-content {
-                        animation: faqSmoothOpen 0.4s ease-out forwards;
+                        animation: faqSmoothOpen 0.24s ease-out forwards;
                     }
                     @keyframes faqSmoothOpen {
-                        0% { opacity: 0; max-height: 0; }
-                        100% { opacity: 1; max-height: 500px; }
+                        0% { opacity: 0; transform: translateY(-4px); }
+                        100% { opacity: 1; transform: translateY(0); }
                     }
                 </style>
-                <details class="faq-anim cart-faq-card group overflow-hidden">
+                <details class="faq-anim cart-faq-card group" ${faqWasOpen ? 'open' : ''}>
                     <summary class="cart-faq-card__summary font-semibold cursor-pointer select-none px-4 py-3.5 transition-colors duration-200 outline-none flex items-center justify-between list-none [&::-webkit-details-marker]:hidden">
                         <span>ЧАСТІ ЗАПИТАННЯ</span>
                         <i class="fa-solid fa-chevron-down transition-all duration-300 group-open:rotate-180 text-slate-400"></i>
                     </summary>
-                    <div class="faq-content overflow-hidden">
+                    <div class="faq-content">
                         <div class="p-4 pt-3 space-y-4 text-sm text-slate-700">
                             <div>
                                 <p class="font-bold text-slate-900">Чи можна накладним платежем?</p>
@@ -1791,6 +1802,10 @@ const Catalog = {
                 </details>
             </div>
         `;
+
+        if (cartScrollBox && prevScrollTop > 0) {
+            cartScrollBox.scrollTop = prevScrollTop;
+        }
     },
 
     setCatalogData(categories, products) {
@@ -2837,9 +2852,29 @@ const Catalog = {
         if (promoToggle) {
             promoToggle.addEventListener('click', () => {
                 this.state.promoMenuOpen = !this.state.promoMenuOpen;
-                this.renderCartModal();
-                if (this.state.promoMenuOpen && promoInput) {
-                    window.requestAnimationFrame(() => promoInput.focus());
+                this.syncCartSummaryAndPromoUi();
+                if (this.state.promoMenuOpen) {
+                    const cartScrollBox = document.querySelector('#cart-modal > .relative');
+                    const promoSection = document.getElementById('cart-promo-section');
+                    window.requestAnimationFrame(() => {
+                        if (promoInput) {
+                            try {
+                                promoInput.focus({ preventScroll: true });
+                            } catch (_) {
+                                promoInput.focus();
+                            }
+                        }
+                        if (cartScrollBox && promoSection) {
+                            const boxRect = cartScrollBox.getBoundingClientRect();
+                            const promoRect = promoSection.getBoundingClientRect();
+                            if (promoRect.bottom > boxRect.bottom - 12) {
+                                cartScrollBox.scrollBy({
+                                    top: promoRect.bottom - boxRect.bottom + 24,
+                                    behavior: 'smooth'
+                                });
+                            }
+                        }
+                    });
                 }
             });
         }
@@ -2904,12 +2939,22 @@ const Catalog = {
 
         if (itemsList) {
             itemsList.addEventListener('click', (event) => {
-                // Плавний автоскрол при відкритті "Частих запитань"
-                const detailsTarget = event.target.closest('details.faq-anim');
+                // Плавний автоскрол ТІЛЬКИ всередині контейнера кошика (не ламає мобільний скрол)
+                const summaryEl = event.target.closest('details.faq-anim > summary');
+                const detailsTarget = summaryEl ? summaryEl.parentElement : null;
                 if (detailsTarget && !detailsTarget.open) {
                     window.setTimeout(() => {
-                        detailsTarget.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-                    }, 350); // Чекаємо 350мс, поки відпрацює CSS анімація розкриття
+                        const cartScrollBox = document.querySelector('#cart-modal > .relative');
+                        if (!cartScrollBox) return;
+                        const boxRect = cartScrollBox.getBoundingClientRect();
+                        const detRect = detailsTarget.getBoundingClientRect();
+                        if (detRect.bottom > boxRect.bottom - 12) {
+                            const delta = Math.min(detRect.bottom - boxRect.bottom + 24, Math.max(0, detRect.top - boxRect.top - 16));
+                            if (delta > 0) {
+                                cartScrollBox.scrollBy({ top: delta, behavior: 'smooth' });
+                            }
+                        }
+                    }, 120);
                 }
 
                 const actionEl = event.target.closest('[data-cart-action]');

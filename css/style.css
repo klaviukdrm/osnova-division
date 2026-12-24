@@ -4604,6 +4604,44 @@ body.tail-container #mobile-panel-media {
     padding: 0 !important;
 }
 
+body.tail-container .cart-item-card {
+    border-radius: 18px;
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    background: rgba(13, 21, 34, 0.72);
+}
+
+body.tail-container .cart-item-card__media {
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.04);
+}
+
+body.tail-container .cart-item-card__qty {
+    border-radius: 10px;
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    background: rgba(5, 10, 20, 0.85);
+}
+
+body.tail-container .cart-item-card__qty-btn {
+    width: 34px;
+    height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+body.tail-container .cart-item-card__qty-val {
+    min-width: 28px;
+    text-align: center;
+    font-size: 0.85rem;
+    font-weight: 700;
+}
+
+body.tail-container .cart-faq-card {
+    border-radius: 16px;
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    background: rgba(13, 21, 34, 0.6);
+}
+
 /* Studio Print Area & Upload Prompt Visual Polish */
 body.tail-container .print-area {
     border: 1.5px dashed rgba(37, 99, 235, 0.62) !important;

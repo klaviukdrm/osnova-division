@@ -1721,33 +1721,38 @@ const Catalog = {
             const fitLabel = item.selectedFit === 'oversize' ? ' (oversize)' : '';
 
             return `
-                <article class="rounded-3xl border border-slate-200 p-4 md:p-5">
+                <article class="cart-item-card p-4 md:p-5">
                     <div class="flex gap-4 items-start">
-                        <div class="w-20 h-20 rounded-2xl bg-slate-50 border border-slate-200 overflow-hidden flex items-center justify-center shrink-0">
+                        <div class="cart-item-card__media w-20 h-20 overflow-hidden flex items-center justify-center shrink-0">
                             <img src="${image}" alt="${item.title || 'Товар'}" class="w-full h-full object-contain">
                         </div>
                         <div class="flex-1 min-w-0">
-                            <h4 class="text-lg font-semibold text-slate-900 leading-tight mt-1">${(item.title || 'Товар').includes(' • ') ? `<span>${item.title.split(' • ')[0]}</span> • <span>${item.title.split(' • ').slice(1).join(' • ')}</span>` : item.title || 'Товар'}</h4>
-                            ${item.zonesDetail ? `<p class="text-xs text-slate-500 mt-1">${item.zonesDetail}</p>` : ''}
-                            ${item.selectedSize ? `<p class="text-xs text-slate-500 mt-1"><span>Розмір:</span> ${item.selectedSize}${fitLabel}</p>` : ''}
-                            <p class="text-sm text-slate-600 mt-1">${this.formatPrice(price)} x ${quantity}</p>
+                            <div class="flex items-start justify-between gap-3">
+                                <h4 class="cart-item-card__title text-base md:text-lg font-semibold leading-snug">${(item.title || 'Товар').includes(' • ') ? `<span>${item.title.split(' • ')[0]}</span> • <span>${item.title.split(' • ').slice(1).join(' • ')}</span>` : item.title || 'Товар'}</h4>
+                                <p class="cart-item-card__subtotal text-base md:text-lg font-semibold shrink-0">${this.formatPrice(subtotal)}</p>
+                            </div>
+                            ${item.zonesDetail ? `<p class="cart-item-card__meta text-xs mt-1.5 leading-relaxed">${item.zonesDetail}</p>` : ''}
+                            <div class="cart-item-card__meta-row flex flex-wrap items-center gap-x-3 gap-y-1 mt-1.5 text-xs">
+                                ${item.selectedSize ? `<span>Розмір: <strong class="font-semibold">${item.selectedSize}${fitLabel}</strong></span>` : ''}
+                                <span>${this.formatPrice(price)} × ${quantity}</span>
+                            </div>
                         </div>
-                        <p class="text-base md:text-lg font-semibold text-slate-900 shrink-0">${this.formatPrice(subtotal)}</p>
                     </div>
-                    <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
-                        <div class="inline-flex items-center rounded-2xl border border-slate-300 overflow-hidden">
-                            <button type="button" class="px-3 py-2 text-slate-700 hover:bg-slate-100 transition" data-cart-action="decrease" data-cart-key="${itemKey}" aria-label="Зменшити кількість">−</button>
-                            <span class="px-3 py-2 text-sm font-semibold text-slate-900 border-l border-r border-slate-200">${quantity}</span>
-                            <button type="button" class="px-3 py-2 text-slate-700 hover:bg-slate-100 transition" data-cart-action="increase" data-cart-key="${itemKey}" aria-label="Збільшити кількість">+</button>
+                    <div class="mt-3.5 flex flex-wrap items-center justify-between gap-3">
+                        <div class="cart-item-card__qty inline-flex items-center overflow-hidden">
+                            <button type="button" class="cart-item-card__qty-btn" data-cart-action="decrease" data-cart-key="${itemKey}" aria-label="Зменшити кількість">−</button>
+                            <span class="cart-item-card__qty-val">${quantity}</span>
+                            <button type="button" class="cart-item-card__qty-btn" data-cart-action="increase" data-cart-key="${itemKey}" aria-label="Збільшити кількість">+</button>
                         </div>
-                        <button type="button" class="text-sm font-medium text-red-600 hover:text-red-700 transition" data-cart-action="remove" data-cart-key="${itemKey}">
+                        <button type="button" class="cart-item-card__remove inline-flex items-center gap-1.5 text-xs font-semibold transition" data-cart-action="remove" data-cart-key="${itemKey}">
+                            <i class="fa-regular fa-trash-can"></i>
                             Прибрати
                         </button>
                     </div>
                 </article>
             `;
         }).join('') + `
-            <div class="mt-4 pt-4 border-t border-slate-200">
+            <div class="cart-faq-wrap mt-2">
                 <style>
                     details.faq-anim[open] .faq-content {
                         animation: faqSmoothOpen 0.4s ease-out forwards;
@@ -1757,10 +1762,10 @@ const Catalog = {
                         100% { opacity: 1; max-height: 500px; }
                     }
                 </style>
-                <details class="faq-anim group bg-slate-50 rounded-2xl border border-slate-200 overflow-hidden">
-                    <summary class="font-semibold text-slate-900 cursor-pointer select-none p-4 hover:bg-blue-700 hover:text-white transition-colors duration-300 outline-none flex items-center justify-between list-none [&::-webkit-details-marker]:hidden">
+                <details class="faq-anim cart-faq-card group overflow-hidden">
+                    <summary class="cart-faq-card__summary font-semibold cursor-pointer select-none px-4 py-3.5 transition-colors duration-200 outline-none flex items-center justify-between list-none [&::-webkit-details-marker]:hidden">
                         <span>ЧАСТІ ЗАПИТАННЯ</span>
-                        <i class="fa-solid fa-chevron-down transition-all duration-300 group-open:rotate-180 text-slate-400 group-hover:text-white"></i>
+                        <i class="fa-solid fa-chevron-down transition-all duration-300 group-open:rotate-180 text-slate-400"></i>
                     </summary>
                     <div class="faq-content overflow-hidden">
                         <div class="p-4 pt-3 space-y-4 text-sm text-slate-700">

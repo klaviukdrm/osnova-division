@@ -571,6 +571,22 @@ body.tail-container #cart-modal > .relative > .space-y-6 > div:last-child {
     background: rgba(11, 10, 28, 0.82) !important;
 }
 
+body.tail-container .site-toast {
+    border-radius: 4px !important;
+    border: 2px solid #93c5fd;
+    box-shadow: 4px 4px 0 var(--rg-shadow) !important;
+    white-space: pre-line;
+}
+
+body.tail-container .site-toast--warning {
+    border-color: var(--rg-gold) !important;
+    background: linear-gradient(180deg, #b45309 0%, #7c2d12 100%) !important;
+}
+
+body.tail-container .site-toast--success {
+    border-color: #86efac !important;
+}
+
 @media (max-width: 639px) {
     body.tail-container .hero-availability-pill,
     body.tail-container .catalog-section-pill,
